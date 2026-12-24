@@ -32,14 +32,22 @@ Opens in a blink, gets out of the way while you play.</p>
 
 | | |
 | --- | --- |
-| ![A game's page](docs/images/game.jpg) | ![Storage](docs/images/storage.jpg) |
+| ![A game's page](docs/images/game.jpg) | ![Quick launch](docs/images/quick-launch.jpg) |
 | ![Year recap](docs/images/recap.jpg) | ![Couch mode](docs/images/couch.jpg) |
 
 The pictures show a made-up library.
 
 ## How fast it is
 
-<!-- numbers -->
+| | 40 games | 2,000 games |
+| --- | --- | --- |
+| Start to a library you can use | 97 ms | 103 ms |
+| Memory while browsing (Task Manager) | 37.5 MB | 42.1 MB |
+| Helper while you play (Task Manager) | 0.3 MB | 0.3 MB |
+| Processor while idle | 0% | 0% |
+| Search, per letter typed | 0.1 ms | 1.5 ms |
+
+Measured on a Ryzen 5 5600X with a solid-state drive. [Progress](docs/PROGRESS.md) has the full table and how it was measured; `tools\measure.ps1` runs it on your PC.
 
 ## Get it
 

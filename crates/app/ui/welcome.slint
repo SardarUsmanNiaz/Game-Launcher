@@ -6,7 +6,9 @@ import { Do, Icons, Lib, Welcome } from "data.slint";
 export component WelcomePage inherits Rectangle {
     background: Look.floor;
     property <length> w: 176px;
-    property <length> wall-x: root.width * 0.4;
+    property <length> words: min(root.width * 0.46, 600px);
+    property <length> words-end: 72px + root.words + 12px;
+    property <length> wall-x: root.words-end;
     property <int> per-row: ceil((root.width - root.wall-x) / 194px) + 1;
 
     Rectangle {
@@ -23,11 +25,15 @@ export component WelcomePage inherits Rectangle {
             animate shown { duration: Look.slow; easing: ease-out; }
         }
     }
-    Rectangle { background: @linear-gradient(90deg, Look.floor 0%, Look.floor 36%, Look.floor.with-alpha(0.55) 58%, Look.floor.with-alpha(0.08) 100%); }
+    // Nothing shows behind the words and switches; the wall comes up out of the dark beside them.
+    Rectangle { x: 0; width: root.words-end; background: Look.floor; }
+    Rectangle { x: root.words-end; width: root.width - self.x; background: @linear-gradient(90deg, Look.floor 0%, Look.floor.with-alpha(0.45) 38%, Look.floor.with-alpha(0.06) 100%); }
+    // Keeps the window buttons readable over any poster.
+    Rectangle { y: 0; height: 96px; background: @linear-gradient(180deg, Look.floor 0%, Look.floor.with-alpha(0.7) 40%, transparent 100%); }
     Rectangle { background: @linear-gradient(0deg, Look.floor 0%, transparent 32%); }
 
     VerticalLayout {
-        x: 72px; width: min(root.width * 0.46, 600px); y: 0; height: root.height; alignment: center; spacing: 18px;
+        x: 72px; width: root.words; y: 0; height: root.height; alignment: center; spacing: 18px;
         if Welcome.stage == "look": VerticalLayout {
             spacing: 18px;
             Title { text: Welcome.found == 0 ? "Finding your games" : Welcome.found == 1 ? "1 game so far" : "\{Welcome.found} games so far"; font-size: 54px; wrap: word-wrap; }

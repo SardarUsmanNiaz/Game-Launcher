@@ -11,7 +11,7 @@ Short notes on choices that weren't obvious, and why they were made.
 
 ## Speed
 
-- **Slint, drawn by Skia on the processor by default.** A GPU context alone costs about 100 MB. People with very large or fast screens can switch to the graphics card in Settings.
+- **Slint, drawn by Skia on the processor by default.** A GPU context alone costs over 100 MB, and frame-rate overlays draw themselves on top of anything that uses one. People with very large or fast screens can switch to the graphics card in Settings.
 - **Covers are prepared at the exact size they appear on screen** and copied, never rescaled while drawing. That's what keeps scrolling smooth without a GPU.
 - **The grid is a fixed pool of cards.** 40 games or 2,000 games use the same number of on-screen pieces.
 - **Two programs.** The app closes when a game starts. A helper of about 1 MB counts play time, watches for the end of the game and brings the app back.
@@ -22,7 +22,9 @@ Short notes on choices that weren't obvious, and why they were made.
 - **Folders are judged on evidence, not names alone:** engine files, store files, icons, program details and a database of about 50,000 known games. Each clue adds to or takes from a score.
 - **Corrections stick.** Rename a game, choose another program or leave something out, and no rescan undoes it.
 - **Games are recognised by what's in the folder.** Move a game to another drive and its play time, notes and favourites follow it.
-- **Several games share a name.** When they do, release year, engine and program name decide between them.
+- **Several games share a name.** When they do, the program inside decides, along with the folders leading to it. That tells Prey (2006) from Prey (2017).
+
+- **Save folders inside a game move along with it,** so copies made before a move can still be restored.
 
 ## Safety
 

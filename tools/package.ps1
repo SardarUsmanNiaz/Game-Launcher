@@ -36,6 +36,8 @@ if ($iscc) {
 "Marquee keeps its library in the data folder next to this file. Delete this file to use the normal place instead." | Out-File -Encoding ascii "$out\portable.txt"
 $zip = "dist\Marquee-$version-portable.zip"
 if (Test-Path $zip) { Remove-Item $zip }
-Compress-Archive -Path $out -DestinationPath $zip
+# Compress-Archive in Windows PowerShell writes backslashes, which other unzip tools trip over.
+& "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C dist Marquee
+if ($LASTEXITCODE -ne 0) { throw "The portable zip couldn't be made." }
 Remove-Item "$out\portable.txt"
 Get-ChildItem dist -File | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }

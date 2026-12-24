@@ -692,6 +692,13 @@ impl App {
                 }).collect()));
                 // Covers go up as they arrive, so the pause is worth watching.
                 a.fetch_missing();
+                // Those already here from an earlier start go up straight away.
+                for id in a.games.iter().filter(|g| g.art > 0).map(|g| g.id).collect::<Vec<_>>() {
+                    a.hang(id);
+                }
+                if a.fetching == 0 {
+                    slint::Timer::single_shot(Duration::from_millis(700), || app::with(|a| a.fill_wall()));
+                }
                 slint::Timer::single_shot(Duration::from_millis(1200), || app::with(|a| a.ui.global::<Welcome>().set_stage("choose".into())));
             });
         });

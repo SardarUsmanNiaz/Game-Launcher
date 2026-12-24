@@ -226,8 +226,15 @@ fn examine(dir: &Path, w: Walk, kb: &Knowledge) -> Option<Found> {
 }
 
 fn identify(folder: &str, w: &Walk, kb: &Knowledge) -> Option<Known> {
-    let files: HashSet<String> = w.exes.iter().filter_map(|(p, _)| Some(p.file_name()?.to_string_lossy().to_lowercase())).collect();
-    let has_exe = |k: &Known| kb.exes(k.id).iter().any(|e| e.rsplit('/').next().is_some_and(|f| files.contains(f)));
+    let paths: Vec<String> = w.exes.iter().map(|(p, _)| format!("/{}", p.to_string_lossy().to_lowercase().replace('\\', "/"))).collect();
+    // How well the programs inside agree with what's known: the longer the path they share the better,
+    // and a file name in some other place still counts for a little.
+    let agrees = |k: &Known| {
+        kb.exes(k.id).iter().map(|e| {
+            let (whole, file) = (format!("/{e}"), format!("/{}", e.rsplit('/').next().unwrap_or(e)));
+            if paths.iter().any(|p| p.ends_with(&whole)) { 1 + e.split('/').count() } else { paths.iter().any(|p| p.ends_with(&file)) as usize }
+        }).max().unwrap_or(0)
+    };
     let key = names::key(folder);
     let mut found = kb.by_dir(folder);
     for n in kb.by_name(folder).into_iter().chain(kb.namesakes(folder)) {
@@ -236,7 +243,7 @@ fn identify(folder: &str, w: &Walk, kb: &Knowledge) -> Option<Known> {
         }
     }
     // Several games can share a folder name: trust the program inside first, then the exact title.
-    found.sort_by_key(|k| (!has_exe(k), names::key(&k.name) != key, k.steam.is_none()));
+    found.sort_by_cached_key(|k| (std::cmp::Reverse(agrees(k)), names::key(&k.name) != key, k.steam.is_none()));
     if let Some(k) = found.into_iter().next() {
         return Some(k);
     }
@@ -424,6 +431,21 @@ pub(crate) mod tests {
         let f = inspect(&g, &Knowledge::none()).unwrap();
         assert_eq!(f.candidates.len(), 1);
         assert_eq!(f.exe().path, Path::new("re2.exe"));
+    }
+
+    #[test]
+    fn two_games_with_one_title_and_program_are_told_apart_by_the_folders_inside() {
+        let d = tempfile::tempdir().unwrap();
+        let k = d.path().join("k.db");
+        let yaml = "Hunted:\n  installDir:\n    Hunted 2006: {}\n  launch:\n    \"<base>/hunted.exe\":\n      - when:\n          - os: windows\n  steam:\n    id: 1\n\
+                    Hunted (2017):\n  installDir:\n    Hunted: {}\n  launch:\n    \"<base>/Binaries/Moon/x64/Hunted.exe\":\n      - when:\n          - os: windows\n  steam:\n    id: 2\n";
+        crate::knowledge::build(yaml.as_bytes(), &k).unwrap();
+        let kb = Knowledge::open(&k);
+        fake_exe(&d.path().join("new/Hunted/Binaries/Moon/x64/Hunted.exe"), 5000);
+        fake_exe(&d.path().join("old/Hunted/hunted.exe"), 5000);
+        fake_exe(&d.path().join("other/Hunted/bin/hunted.exe"), 5000);
+        let steam = |f: &str| inspect(&d.path().join(f), &kb).unwrap().steam;
+        assert_eq!([steam("new/Hunted"), steam("old/Hunted"), steam("other/Hunted")], [Some(2), Some(1), Some(1)]);
     }
 
     #[test]

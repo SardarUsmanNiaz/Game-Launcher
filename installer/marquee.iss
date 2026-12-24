@@ -15,7 +15,6 @@ DisableProgramGroupPage=yes
 DisableDirPage=auto
 ; For this person only, so no administrator question
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\dist
 OutputBaseFilename=Marquee-{#Version}-setup
 SetupIconFile=..\assets\marquee.ico
