@@ -328,7 +328,6 @@ impl App {
         self.shell().set_leaving(true);
         self.remember();
         let t = std::time::Instant::now();
-        let key = g.key.clone();
         job(
             move || {
                 let db = open_db().ok_or("The library couldn't be opened.")?;
@@ -345,7 +344,7 @@ impl App {
                     "close" => a.quit(),
                     m => {
                         a.shell().set_leaving(false);
-                        a.running.insert(key);
+                        // The helper says so too, as soon as it sees the game.
                         a.reload();
                         if m == "minimize" {
                             a.ui.window().set_minimized(true);

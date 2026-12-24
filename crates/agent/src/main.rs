@@ -115,7 +115,9 @@ impl Agent {
         let Some(w) = Watched::open(pid) else { return };
         if let Some(key) = self.owner(&w) {
             if self.tracker.seen(&key, pid, now()) {
-                self.beat_at = 0;
+                // Written at once, so an open app shows it as playing.
+                self.beat();
+                ipc::signal("Refresh");
             }
             // Windows can wait on at most 64 things at once.
             if self.watched.len() < 60 {
@@ -161,10 +163,15 @@ impl Agent {
             }
         }
         if !self.tracker.sessions.is_empty() && t - self.beat_at >= 60 {
-            self.beat_at = t;
-            let s: String = self.tracker.sessions.iter().map(|s| line(s) + "\n").collect();
-            let _ = files::write_atomic(&paths::heartbeat(), s.as_bytes());
+            self.beat();
         }
+    }
+
+    /// Note what is being played, in case the PC loses power.
+    fn beat(&mut self) {
+        self.beat_at = now();
+        let s: String = self.tracker.sessions.iter().map(|s| line(s) + "\n").collect();
+        let _ = files::write_atomic(&paths::heartbeat(), s.as_bytes());
     }
 
     fn ended(&mut self, s: tracker::Session) {

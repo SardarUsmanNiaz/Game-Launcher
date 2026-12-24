@@ -165,6 +165,11 @@ CREATE TABLE wish(appid INTEGER PRIMARY KEY, name TEXT NOT NULL, added INTEGER N
   ends INTEGER NOT NULL DEFAULT 0, checked INTEGER NOT NULL DEFAULT 0);
 ", "
 ALTER TABLE game ADD COLUMN saved INTEGER NOT NULL DEFAULT 0;
+", "
+-- Save folders the player chose inside the game's own folder move along with it.
+CREATE TRIGGER saves_move_too AFTER UPDATE OF dir ON game WHEN old.dir <> new.dir AND old.dir <> '' AND new.dir <> '' AND new.save_paths <> '' BEGIN
+  UPDATE game SET save_paths = replace(save_paths, old.dir || '\', new.dir || '\') WHERE id = new.id;
+END;
 "];
 
 const COLUMNS: &str = "id,key,source,source_id,name,dir,exe,args,cwd,admin,launch,presence,size,added,last_played,store_playtime+own_playtime,\

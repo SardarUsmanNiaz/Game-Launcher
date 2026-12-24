@@ -311,11 +311,15 @@ mod tests {
         let id = rescan(&mut db, a.path()).added[0];
         db.add_session(id, 100, 3600, 3600, "").unwrap();
         db.set(id, "favorite", true).unwrap();
+        // Save folders inside the game come along; those elsewhere stay where they are.
+        let own = [a.path().join("Days Lost/Saves"), "C:/Elsewhere/Saves".into()].map(|p: PathBuf| p.to_string_lossy().replace('/', "\\"));
+        db.set(id, "save_paths", own.join("\n")).unwrap();
         std::fs::rename(a.path().join("Days Lost"), b.path().join("Days Lost (moved)")).unwrap();
         let ch = rescan(&mut db, b.path());
         assert_eq!((ch.moved.as_slice(), ch.added.len()), (&[id][..], 0));
         let g = db.game(id).unwrap().unwrap();
         assert!(g.favorite && g.playtime == 3600 && g.dir.starts_with(b.path()));
+        assert_eq!(g.save_paths, [g.dir.join("Saves").to_string_lossy().into_owned(), own[1].clone()]);
         assert_eq!(db.games().unwrap().len(), 1);
     }
 
