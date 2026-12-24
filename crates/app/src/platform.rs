@@ -4,7 +4,7 @@ use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandl
 use slint::winit_030::WinitWindowAccessor;
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
 use windows_sys::Win32::Graphics::Dwm::*;
-use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, HMONITOR, MONITORINFO, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL};
 use windows_sys::Win32::UI::Controls::MARGINS;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -39,36 +39,67 @@ pub fn to_front(w: &slint::Window) {
     }
 }
 
-/// Usable area of the screen the mouse is on, in pixels.
-pub fn work_area() -> (i32, i32, i32, i32) {
-    unsafe {
-        let mut p = POINT { x: 0, y: 0 };
-        GetCursorPos(&mut p);
-        let mut i: MONITORINFO = std::mem::zeroed();
-        i.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
-        GetMonitorInfoW(MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST), &mut i);
-        let RECT { left, top, right, bottom } = i.rcWork;
-        (left, top, right - left, bottom - top)
-    }
+/// One screen: where its usable area is, in pixels, and how much Windows enlarges things on it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Screen {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub scale: f32,
 }
 
-/// Scale of the screen the mouse is on.
-pub fn cursor_scale() -> f32 {
+fn screen_of(m: HMONITOR) -> Screen {
     use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
     unsafe {
-        let mut p = POINT { x: 0, y: 0 };
-        GetCursorPos(&mut p);
-        let (mut x, mut y) = (96, 96);
-        GetDpiForMonitor(MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST), MDT_EFFECTIVE_DPI, &mut x, &mut y);
-        x as f32 / 96.0
+        let mut i: MONITORINFO = std::mem::zeroed();
+        i.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        GetMonitorInfoW(m, &mut i);
+        let (mut dx, mut dy) = (96, 96);
+        GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut dx, &mut dy);
+        let RECT { left, top, right, bottom } = i.rcWork;
+        Screen { x: left, y: top, w: right - left, h: bottom - top, scale: dx as f32 / 96.0 }
     }
 }
 
-/// A first window size that suits the screen.
-pub fn good_size() -> (f32, f32) {
-    let (_, _, w, h) = work_area();
-    let s = cursor_scale();
-    ((w as f32 / s * 0.78).clamp(980.0, 1680.0), (h as f32 / s * 0.86).clamp(620.0, 1050.0))
+/// The screen the mouse is on.
+pub fn screen() -> Screen {
+    unsafe {
+        let mut p = POINT { x: 0, y: 0 };
+        GetCursorPos(&mut p);
+        screen_of(MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST))
+    }
+}
+
+/// Where the window goes: size in logical units, corner in pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Place {
+    pub w: f32,
+    pub h: f32,
+    pub x: i32,
+    pub y: i32,
+    pub scale: f32,
+}
+
+pub const SMALLEST: (f32, f32) = (980.0, 620.0);
+
+/// Back where it was left (`width height x y`) if that screen is still there, else in the
+/// middle of the screen in use. Always whole and never under the taskbar.
+pub fn place(saved: Option<&str>) -> Place {
+    let v: Vec<f32> = saved.unwrap_or_default().split(' ').filter_map(|p| p.parse().ok()).collect();
+    let old = (v.len() >= 4).then(|| POINT { x: v[2] as i32 + 200, y: v[3] as i32 + 20 });
+    let m = old.map(|p| unsafe { MonitorFromPoint(p, MONITOR_DEFAULTTONULL) }).filter(|m| !m.is_null());
+    let at = m.map(|_| (v[2] as i32, v[3] as i32));
+    fit(m.map_or_else(screen, screen_of), (v.len() >= 2).then(|| (v[0], v[1])), at)
+}
+
+fn fit(s: Screen, size: Option<(f32, f32)>, at: Option<(i32, i32)>) -> Place {
+    let (room_w, room_h) = (s.w as f32 / s.scale, s.h as f32 / s.scale);
+    let (w, h) = size.unwrap_or(((room_w * 0.78).min(1680.0), (room_h * 0.86).min(1050.0)));
+    let (w, h) = (w.max(SMALLEST.0).min(room_w).floor(), h.max(SMALLEST.1).min(room_h).floor());
+    let (pw, ph) = ((w * s.scale) as i32, (h * s.scale) as i32);
+    let (x, y) = at.unwrap_or((s.x + (s.w - pw) / 2, s.y + (s.h - ph) / 2));
+    Place { w, h, x: x.min(s.x + s.w - pw).max(s.x), y: y.min(s.y + s.h - ph).max(s.y), scale: s.scale }
 }
 
 pub fn message(text: &str) {
@@ -222,6 +253,22 @@ pub fn hotkey_free(mods: u32, key: u32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_window_always_fits_its_screen() {
+        let s = Screen { x: 0, y: 0, w: 2560, h: 1380, scale: 1.25 };
+        let first = fit(s, None, None);
+        assert_eq!((first.w, first.h), (1597.0, 949.0));
+        assert!(first.y > 0 && first.y + (first.h * 1.25) as i32 <= 1380);
+        assert_eq!(first.x, (2560 - (1597.0 * 1.25) as i32) / 2);
+        // Left half under the taskbar: moved up. Bigger than the screen: made smaller.
+        assert_eq!(fit(s, Some((1200.0, 800.0)), Some((100, 900))).y, 380);
+        let big = fit(s, Some((4000.0, 3000.0)), Some((-50, -50)));
+        assert_eq!((big.w, big.h, big.x, big.y), (2048.0, 1104.0, 0, 0));
+        // A second screen to the left has negative places.
+        let left = Screen { x: -1920, y: 0, w: 1920, h: 1040, scale: 1.0 };
+        assert_eq!(fit(left, Some((1000.0, 700.0)), Some((-1500, 60))).x, -1500);
+    }
 
     #[test]
     fn shortcuts_read_like_shortcuts() {

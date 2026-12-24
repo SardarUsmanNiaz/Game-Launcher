@@ -81,7 +81,7 @@ impl Agent {
             self.server = None;
             let key = get("remote-key");
             if get("remote") == "1" && key.len() >= 16 {
-                self.server = remote::Server::start(get("remote-port").parse().unwrap_or(47820), key, get("remote-local") != "1").ok();
+                self.server = remote::Server::start(get("remote-port").parse().unwrap_or(47820), key, std::env::var_os("MARQUEE_REMOTE_LOCAL").is_none()).ok();
             }
             self.server_config = wanted;
         }

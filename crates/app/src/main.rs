@@ -108,19 +108,25 @@ fn main() {
         Err(e) => return platform::message(&format!("The window couldn't be opened: {e}")),
     };
     ui.global::<Shell>().set_version(env!("CARGO_PKG_VERSION").into());
-    let size = db.setting("window").and_then(|s| {
-        let (w, h) = s.split_once(' ')?;
-        Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?))
-    });
-    let (w, h) = size.unwrap_or_else(platform::good_size);
-    ui.window().set_size(slint::LogicalSize::new(w.max(980.0), h.max(620.0)));
+    // Under test there is no screen to fit.
+    let place = std::env::var_os("SLINT_BACKEND").is_none().then(|| platform::place(db.setting("window").as_deref()));
+    match place {
+        Some(p) => {
+            ui.window().set_size(slint::LogicalSize::new(p.w, p.h));
+            ui.window().set_position(slint::PhysicalPosition::new(p.x, p.y));
+        }
+        None => {
+            let v: Vec<f32> = db.setting("window").unwrap_or_default().split(' ').filter_map(|p| p.parse().ok()).collect();
+            ui.window().set_size(slint::LogicalSize::new(*v.first().unwrap_or(&1597.0), *v.get(1).unwrap_or(&949.0)));
+        }
+    }
     if db.flag("maximized", false) {
         ui.window().set_maximized(true);
     }
     let first_run = !db.flag("welcomed", false);
     connect(&ui);
     timing::mark("interface made");
-    let a = App::new(ui.clone_strong(), db);
+    let a = App::new(ui.clone_strong(), db, place.map(|p| p.scale));
     timing::mark("library loaded");
     app::install(a);
     if first_run {
@@ -133,6 +139,7 @@ fn main() {
     // Everything that isn't needed for the first picture waits until it's on screen.
     slint::Timer::single_shot(Duration::from_millis(if first_run { 300 } else { 60 }), move || with(move |a| {
         platform::dress(a.ui.window());
+        a.check_scale();
         if first_run {
             return a.welcome();
         }
@@ -202,7 +209,7 @@ fn connect(ui: &MainWindow) {
                 let m = a.ui.window().is_maximized();
                 a.shell().set_maximized(m);
             }),
-            WindowEvent::ScaleFactorChanged { .. } => slint::Timer::single_shot(Duration::from_millis(50), || with(|a| a.redraw())),
+            WindowEvent::ScaleFactorChanged { .. } => slint::Timer::single_shot(Duration::from_millis(50), || with(|a| a.check_scale())),
             WindowEvent::HoveredFile(_) => with(|a| a.toast("Drop a game's folder or program to add it, or a picture to use as a cover")),
             WindowEvent::HoveredFileCancelled => with(|a| a.hush()),
             WindowEvent::DroppedFile(p) => {

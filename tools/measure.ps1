@@ -4,6 +4,7 @@
 param([Parameter(Mandatory)][string]$Library, [int]$Runs = 5, [int]$Idle = 15, [string]$Exe)
 $ErrorActionPreference = "Stop"
 $env:MARQUEE_HOME = $Library
+$env:MARQUEE_REMOTE_LOCAL = "1"
 if (Test-Path "$Library\stores.tsv") { $env:MARQUEE_PRETEND_STORES = "$Library\stores.tsv" }
 if (-not $Exe) { $Exe = Join-Path $PSScriptRoot "..\target\release\marquee.exe" }
 $Exe = (Resolve-Path $Exe).Path

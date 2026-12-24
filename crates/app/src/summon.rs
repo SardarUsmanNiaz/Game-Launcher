@@ -44,7 +44,7 @@ impl Bar {
                 let v = view::View { chip: "all".into(), query: q.into(), ..Default::default() };
                 let hits: Vec<&Game> = v.apply(&games, &words, &[]).into_iter().take(ROWS).map(|i| &games[i]).collect();
                 *rows.borrow_mut() = hits.iter().map(|g| g.id).collect();
-                let px = (32.0 * w.window().scale_factor()).ceil() as u32;
+                let px = (32.0 * platform::screen().scale).ceil() as u32;
                 w.set_at(0);
                 let n = hits.len() as f32;
                 w.window().set_size(slint::LogicalSize::new(640.0, 76.0 + if n > 0.0 { n * 62.0 + 10.0 } else { 0.0 }));
@@ -94,9 +94,8 @@ impl Bar {
     }
 
     pub fn show(&self) {
-        let (x, y, w, h) = platform::work_area();
-        let s = platform::cursor_scale();
-        self.w.window().set_position(slint::PhysicalPosition::new(x + (w - (640.0 * s) as i32) / 2, y + h * 22 / 100));
+        let s = platform::screen();
+        self.w.window().set_position(slint::PhysicalPosition::new(s.x + (s.w - (640.0 * s.scale) as i32) / 2, s.y + s.h * 22 / 100));
         let _ = self.w.show();
         let weak = self.w.as_weak();
         slint::Timer::single_shot(Duration::from_millis(20), move || {

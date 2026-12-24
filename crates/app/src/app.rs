@@ -109,6 +109,8 @@ pub struct App {
     pub storage_view: String,
     pub summon: Option<summon::Bar>,
     pub before_couch: (String, View),
+    early_scale: Option<f32>,
+    laid_scale: f32,
     pub theme_black: bool,
 }
 
@@ -123,7 +125,7 @@ pub fn running_now() -> HashSet<String> {
 }
 
 impl App {
-    pub fn new(ui: MainWindow, db: Db) -> Self {
+    pub fn new(ui: MainWindow, db: Db, early_scale: Option<f32>) -> Self {
         let mut games = db.games().unwrap_or_default();
         games.retain(|g| g.presence != Presence::Gone);
         let words = index(&games);
@@ -137,7 +139,7 @@ impl App {
             running: running_now(), cards, couch, wall, workers: Workers::start(), cache: Cache::default(), hero_shown: None, size: (0.0, 0.0), cover_px: 0,
             cell_px: (1, 1), cols: 1, scroll: 0.0, sheet: None, menu: vec![], toast_act: None, toast_clock: Default::default(), resize_clock: Default::default(),
             type_clock: Default::default(), couch_clock: Default::default(), long: None, fetching: 0, scanning: false, rescan_again: false, watch: None, recap_card: None,
-            recap_year: time::local(now()).year, saves_open: None, storage_view: "big".into(), summon: None, before_couch: Default::default(),
+            recap_year: time::local(now()).year, saves_open: None, storage_view: "big".into(), summon: None, before_couch: Default::default(), early_scale, laid_scale: 0.0,
         };
         a.apply_look();
         a.refresh();
@@ -158,8 +160,17 @@ impl App {
     pub fn game(&self, id: i64) -> Option<&Game> {
         self.games.iter().find(|g| g.id == id)
     }
+    /// The toolkit only knows the screen's scale once the window exists, and the first covers are
+    /// prepared before that.
     pub fn scale(&self) -> f32 {
-        self.ui.window().scale_factor()
+        self.early_scale.unwrap_or_else(|| self.ui.window().scale_factor())
+    }
+    /// The window is up, or moved to another screen: prepare the pictures again if they don't fit.
+    pub fn check_scale(&mut self) {
+        self.early_scale = None;
+        if self.laid_scale > 0.0 && self.laid_scale != self.scale() {
+            self.redraw();
+        }
     }
 
     // Loading
@@ -249,6 +260,7 @@ impl App {
         }
         self.size = (w, h);
         let s = self.scale();
+        self.laid_scale = s;
         let lib = self.ui.global::<Lib>();
         let target = match self.db.setting("size").as_deref() { Some("small") => 132.0, Some("large") => 212.0, _ => 168.0 };
         let gap = (22.0 * s).round();
@@ -730,7 +742,8 @@ impl App {
         let _ = self.db.put_flag("maximized", w.is_maximized());
         if !w.is_maximized() && !w.is_fullscreen() && !w.is_minimized() {
             let s = w.size().to_logical(w.scale_factor());
-            let _ = self.db.put("window", &format!("{} {}", s.width as i32, s.height as i32));
+            let p = w.position();
+            let _ = self.db.put("window", &format!("{} {} {} {}", s.width.round(), s.height.round(), p.x, p.y));
         }
     }
 
