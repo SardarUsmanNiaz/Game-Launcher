@@ -96,6 +96,7 @@ pub struct App {
     pub toast_act: Option<(String, String)>,
     toast_clock: slint::Timer,
     resize_clock: slint::Timer,
+    quiet_clock: slint::Timer,
     pub type_clock: slint::Timer,
     couch_clock: slint::Timer,
     pub long: Option<LongJob>,
@@ -142,7 +143,7 @@ impl App {
         let mut a = Self {
             members: db.members().unwrap_or_default(), theme_black: db.setting("theme").as_deref() == Some("black"), ui, db, games, words, shown: vec![], view, lit: None,
             running: running_now(), cards, couch, wall, workers: Workers::start(), cache: Cache::default(), hero_shown: None, size: (0.0, 0.0), cover_px: 0,
-            cell_px: (1, 1), cols: 1, scroll: 0.0, sheet: None, menu: vec![], toast_act: None, toast_clock: Default::default(), resize_clock: Default::default(),
+            cell_px: (1, 1), cols: 1, scroll: 0.0, sheet: None, menu: vec![], toast_act: None, toast_clock: Default::default(), resize_clock: Default::default(), quiet_clock: Default::default(),
             type_clock: Default::default(), couch_clock: Default::default(), long: None, fetching: 0, scanning: false, rescan_again: false, watch: None, recap_card: None,
             recap_year: time::local(now()).year, saves_open: None, storage_view: "big".into(), summon: None, before_couch: Default::default(), early_scale, laid_scale: 0.0,
         };
@@ -282,9 +283,10 @@ impl App {
         lib.set_cell_w(self.cell_px.0 as f32 / s);
         lib.set_cell_h(self.cell_px.1 as f32 / s);
         lib.set_margin((marquee_core::art::COVER_MARGIN * s).round() / s);
-        let rows = (h * s / self.cell_px.1 as f32).ceil() as usize + 2;
+        let rows = (h * s / self.cell_px.1 as f32).ceil() as usize + 1;
         let slots = rows * self.cols;
-        self.cache.room = slots * 5 / 4;
+        // Everything in view and one row in reserve.
+        self.cache.room = slots + self.cols;
         self.cards.set_vec(vec![Card { idx: -1, ..Default::default() }; slots]);
         self.place();
         if self.hero_shown.is_none() {
@@ -357,6 +359,9 @@ impl App {
     }
 
     pub fn cover_ready(&mut self, k: Key, p: Pixels) {
+        self.quiet_clock.start(slint::TimerMode::SingleShot, Duration::from_millis(1500), || {
+            std::thread::spawn(crate::platform::give_back_memory);
+        });
         let img = self.cache.put(k, p);
         for m in [&self.cards, &self.couch, &self.wall] {
             for s in 0..m.row_count() {
@@ -370,6 +375,21 @@ impl App {
             }
         }
         self.note_when_full();
+    }
+
+    /// Search the way someone types, one letter at a time, and note how long each letter took.
+    pub fn time_search(&mut self) {
+        let mut each = Vec::new();
+        for word in ["witcher", "hollow", "the last", "stardew", "racing", "zzzz"] {
+            for n in 1..=word.len() {
+                let t = std::time::Instant::now();
+                self.search(&word[..n]);
+                each.push(t.elapsed().as_secs_f64() * 1000.0);
+            }
+        }
+        self.search("");
+        crate::timing::took("one letter of a search, on average", each.iter().sum::<f64>() / each.len() as f64);
+        crate::timing::took("one letter of a search, at worst", each.iter().copied().fold(0.0, f64::max));
     }
 
     /// Has everything in view been drawn?

@@ -31,6 +31,13 @@ pub fn mark(step: &str) {
     }
 }
 
+/// How long something took, in milliseconds.
+pub fn took(step: &str, ms: f64) {
+    if let Some(mut f) = std::env::var_os("MARQUEE_TIMING").and_then(|f| std::fs::OpenOptions::new().append(true).create(true).open(f).ok()) {
+        let _ = writeln!(f, "{ms:.2}\ttook: {step}");
+    }
+}
+
 /// Every cover on screen is ready; the next frame shows them all.
 pub fn covers_ready() {
     if FULL.get() == 0 {

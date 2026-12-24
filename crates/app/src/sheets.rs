@@ -73,6 +73,7 @@ fn fact(a: &str, b: impl Into<String>) -> (String, String, bool) {
 
 impl App {
     pub fn open_sheet(&mut self, kind: Kind, l: Look) {
+        self.close_menu();
         let a = self.ui.global::<Ask>();
         a.set_title(l.title.into());
         a.set_text(l.text.into());

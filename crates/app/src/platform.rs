@@ -102,6 +102,15 @@ fn fit(s: Screen, size: Option<(f32, f32)>, at: Option<(i32, i32)>) -> Place {
     Place { w, h, x: x.min(s.x + s.w - pw).max(s.x), y: y.min(s.y + s.h - ph).max(s.y), scale: s.scale }
 }
 
+/// Preparing pictures leaves freed memory behind that the allocator keeps for next time.
+/// Once things are quiet, give it back to Windows.
+pub fn give_back_memory() {
+    use windows_sys::Win32::System::Memory::*;
+    // HEAP_OPTIMIZE_RESOURCES_INFORMATION: version 1, no flags. No heap named means all of them.
+    let i = [1u32, 0];
+    unsafe { HeapSetInformation(std::ptr::null_mut(), HeapOptimizeResources, i.as_ptr() as _, 8) };
+}
+
 pub fn message(text: &str) {
     let (t, c) = (marquee_sys::wide(text), marquee_sys::wide(marquee_sys::APP_NAME));
     unsafe { MessageBoxW(std::ptr::null_mut(), t.as_ptr(), c.as_ptr(), MB_OK | MB_ICONWARNING) };

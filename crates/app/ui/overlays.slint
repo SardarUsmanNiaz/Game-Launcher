@@ -14,7 +14,7 @@ export component MenuLayer inherits Rectangle {
     panel := Rectangle {
         x: clamp(Menu.x, 8px, max(8px, root.width - self.width - 8px));
         y: clamp(Menu.y, 8px, max(8px, root.height - self.height - 8px));
-        width: clamp(rows.preferred-width + 12px, 220px, 340px);
+        width: clamp(rows.preferred-width + 12px, 268px, 340px);
         height: min(root.want, root.height - 16px);
         border-radius: 14px; background: Look.raised.brighter(0.18); border-width: 1px; border-color: Look.line;
         clip: true;

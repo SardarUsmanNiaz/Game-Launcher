@@ -69,6 +69,7 @@ impl App {
         if asked {
             self.busy("Looking for games", -1.0);
         }
+        let began = std::time::Instant::now();
         job(
             move || {
                 let mut db = open_db()?;
@@ -82,6 +83,10 @@ impl App {
             move |a, r| {
                 a.scanning = false;
                 a.busy("", -1.0);
+                if crate::timing::on() {
+                    crate::timing::took("looking through every folder again", began.elapsed().as_secs_f64() * 1000.0);
+                    a.time_search();
+                }
                 let Some(ch) = r else { return a.oops("The library couldn't be read. Is another copy of Marquee using it?") };
                 if !ch.is_empty() {
                     a.reload();
