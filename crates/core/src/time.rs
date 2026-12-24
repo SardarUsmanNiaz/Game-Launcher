@@ -140,6 +140,11 @@ pub fn until(t: i64, now: i64) -> String {
     }
 }
 
+/// "1 game", "12 games", "2,000 games".
+pub fn of(n: usize, one: &str, many: &str) -> String {
+    if n == 1 { format!("1 {one}") } else { format!("{} {many}", count(n as i64)) }
+}
+
 /// `1234567` as `1,234,567`
 pub fn count(n: i64) -> String {
     let s = n.to_string();
@@ -175,6 +180,11 @@ mod tests {
         assert_eq!(ago_within(now - 60, now), ago(now - 60, now).to_lowercase());
         let old = ago_within(now - 500 * 86400, now);
         assert!(old.starts_with(|c: char| c.is_uppercase()), "{old}");
+    }
+
+    #[test]
+    fn one_of_something_is_not_plural() {
+        assert_eq!([of(0, "game", "games"), of(1, "game", "games"), of(2000, "game", "games")], ["0 games", "1 game", "2,000 games"]);
     }
 
     #[test]

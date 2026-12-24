@@ -360,7 +360,7 @@ export component SettingsPage inherits Rectangle {
                     if Setup.hotkey != "" && !Setup.catching: IconButton { size: 34px; bare: true; glyph: 15px; icon: Icons.of("x"); label: "Remove the shortcut"; clicked => { Do.act("clear-hotkey", ""); } }
                 }
                 Setting { label: "Icon next to the clock"; Toggle { on: Setup.tray; label: "Icon next to the clock"; toggled(v) => { Do.act("set-tray", v ? "1" : "0"); } } }
-                Setting { label: "Start with Windows"; note: "Only the small background helper, so the shortcut and play time always work. It uses about 2 MB."; Toggle { on: Setup.startup; label: "Start with Windows"; toggled(v) => { Do.act("set-startup", v ? "1" : "0"); } } }
+                Setting { label: "Start with Windows"; note: "Only the small background helper, so the shortcut and play time always work. It uses about 1 MB."; Toggle { on: Setup.startup; label: "Start with Windows"; toggled(v) => { Do.act("set-startup", v ? "1" : "0"); } } }
             }
             if Setup.section == "saves": Section {
                 title: "Saves";

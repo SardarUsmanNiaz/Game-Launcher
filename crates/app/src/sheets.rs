@@ -240,7 +240,7 @@ impl App {
                     title: format!("Remove {}?", g.name),
                     text: if fits { "The whole folder goes to the Recycle Bin, where you can get it back. Your play time and save copies stay.".into() }
                         else { "This is more than the Recycle Bin on that drive can hold, so it will be deleted for good. Your play time and save copies stay.".into() },
-                    facts: vec![fact("Folder", g.dir.to_string_lossy()), fact("Size", format!("{} in {} files", disk::human(size.bytes), size.files))],
+                    facts: vec![fact("Folder", g.dir.to_string_lossy()), fact("Size", format!("{} in {}", disk::human(size.bytes), time::of(size.files as usize, "file", "files")))],
                     yes: if fits { "Move to Recycle Bin" } else { "Delete for good" }, danger: true, other: if uninstaller { "Use its uninstaller" } else { "" }, ..Default::default()
                 });
             },
@@ -302,7 +302,7 @@ impl App {
         self.open_sheet(Kind::Collections(id), Look { title, fields: vec![("New collection", "Such as Couch co-op", String::new())], choices: self.collection_choices(id), yes: "Done", no: Some(""), ..Default::default() });
     }
     fn collection_choices(&self, id: i64) -> Vec<Choice> {
-        self.db.collections().unwrap_or_default().into_iter().map(|c| choice(c.id.to_string(), c.name.as_str(), format!("{} games", c.count), "", self.members.contains(&(c.id, id)))).collect()
+        self.db.collections().unwrap_or_default().into_iter().map(|c| choice(c.id.to_string(), c.name.as_str(), time::of(c.count as usize, "game", "games"), "", self.members.contains(&(c.id, id)))).collect()
     }
 
     pub fn ask_move(&mut self, id: i64, to: Option<PathBuf>) {

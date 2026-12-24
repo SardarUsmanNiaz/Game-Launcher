@@ -140,7 +140,7 @@ pub fn card(r: &Recap, games: &HashMap<i64, Game>, tall: bool) -> Option<RgbImag
     let n = p.text(&fonts.title, size, m - 6.0, y, ink, 1.0, &time::count(big));
     p.text(&fonts.strong, 48.0, m + n + 14.0, y + size * 0.62, ink, 1.0, if big == 1 { "hour" } else { "hours" });
     y += size + 26.0;
-    let line = format!("{} sessions on {} days, {} games", time::count(r.sessions as i64), r.days, r.games.len());
+    let line = format!("{} on {}, {}", time::of(r.sessions as usize, "session", "sessions"), time::of(r.days as usize, "day", "days"), time::of(r.games.len(), "game", "games"));
     p.text(&fonts.text, if tall { 38.0 } else { 34.0 }, m, y, ink, 0.85, &line);
     y += if tall { 110.0 } else { 86.0 };
 

@@ -740,7 +740,8 @@ impl App {
         }
         self.ui.global::<Setup>().set_catching(false);
         // The helper may hold the current one, which is fine to keep.
-        let same = self.db.setting("hotkey-key") == Some(key.to_string()) && self.db.setting("hotkey-mods") == Some(mods.to_string());
+        let now = |k: &str, usual: u32| self.db.setting(k).and_then(|v| v.parse().ok()).unwrap_or(usual);
+        let same = (now("hotkey-mods", 3), now("hotkey-key", 0x47)) == (mods, key);
         if !same && !platform::hotkey_free(mods, key) {
             return self.oops(format!("{} is taken by another program", platform::hotkey_text(mods, key)));
         }
