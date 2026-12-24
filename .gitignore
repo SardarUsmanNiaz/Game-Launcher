@@ -1,0 +1,6 @@
+/target
+/dist
+/data/knowledge.db*
+*.pdb
+# The original brief stays on the author's machine.
+/*.pdf

@@ -1,0 +1,11 @@
+[package]
+name = "marquee-cli"
+description = "Command line for scanning, launching and benchmarking"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+marquee-core.workspace = true
+marquee-sys.workspace = true
+rusqlite = { version = "0.40", features = ["bundled"] }

@@ -1,0 +1,29 @@
+[package]
+name = "marquee-core"
+description = "Detection, library database, launching, metadata, saves and storage. No UI."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+marquee-sys.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rusqlite = { version = "0.40", features = ["bundled"] }
+ureq = { version = "3", default-features = false, features = ["native-tls", "gzip"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+fast_image_resize = "6"
+notify = "8"
+winreg = "0.55"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+ab_glyph = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Ioctl", "Win32_UI_Shell",
+  "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_System_Com",
+  "Win32_System_LibraryLoader", "Win32_Security", "Win32_System_WindowsProgramming",
+] }
+
+[dev-dependencies]
+tempfile = "3"
