@@ -290,6 +290,8 @@ fn command(f: &[String], hwnd: HWND) -> bool {
                 a.read_games();
                 a.tracker.expect(at(1), at(2) == "1", now());
             }
+            // The game couldn't be started after all.
+            "cancel" => a.tracker.pending.retain(|p| p.game != at(1)),
             "reload" => {
                 a.read_games();
                 a.read_config(hwnd);

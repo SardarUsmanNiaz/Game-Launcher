@@ -1,0 +1,306 @@
+import { Look } from "theme.slint";
+
+export component Icon inherits Image {
+    in property <color> tint: Look.ink;
+    in property <length> size: 20px;
+    width: root.size;
+    height: root.size;
+    colorize: root.tint;
+    image-fit: contain;
+}
+
+export component T inherits Text {
+    color: Look.ink;
+    font-family: Look.text-font;
+    font-size: 14px;
+    vertical-alignment: center;
+}
+
+export component Title inherits Text {
+    color: Look.ink;
+    font-family: Look.title-font;
+    font-weight: 800;
+    font-size: 30px;
+    vertical-alignment: center;
+}
+
+// The visible ring for keyboard and controller users.
+export component FocusRing inherits Rectangle {
+    in property <bool> on;
+    in property <length> radius: 12px;
+    x: -3px; y: -3px;
+    width: parent.width + 6px;
+    height: parent.height + 6px;
+    border-radius: root.radius + 3px;
+    border-width: root.on ? 2px : 0px;
+    border-color: Look.light;
+}
+
+// The one lit thing on the screen.
+export component LitButton inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+    in property <bool> enabled: true;
+    in property <length> size: 15px;
+    callback clicked;
+    height: 44px;
+    border-radius: self.height / 2;
+    background: !root.enabled ? Look.wash-strong : touch.pressed ? Look.light.darker(0.14) : touch.has-hover ? Look.light.brighter(0.08) : Look.light;
+    animate background { duration: Look.quick; }
+    horizontal-stretch: 0;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+    FocusRing { on: keys.has-focus; radius: root.border-radius; }
+    HorizontalLayout {
+        padding-left: root.has-icon ? 20px : 24px; padding-right: 24px; spacing: 9px; alignment: center;
+        if root.has-icon: VerticalLayout { alignment: center; Icon { source: root.icon; tint: root.enabled ? Look.on-light : Look.dim; size: root.size + 2px; } }
+        T { text: root.text; color: root.enabled ? Look.on-light : Look.dim; font-weight: 600; font-size: root.size; }
+    }
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component QuietButton inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+    in property <bool> enabled: true;
+    in property <bool> danger: false;
+    in property <bool> bare: false;
+    callback clicked;
+    height: 40px;
+    border-radius: self.height / 2;
+    background: touch.pressed ? Look.wash-strong.brighter(0.3) : touch.has-hover && root.enabled ? Look.wash-strong : root.bare ? transparent : Look.wash;
+    animate background { duration: Look.quick; }
+    opacity: root.enabled ? 1 : 0.45;
+    horizontal-stretch: 0;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+    FocusRing { on: keys.has-focus; radius: root.border-radius; }
+    HorizontalLayout {
+        padding-left: root.has-icon ? 14px : 18px; padding-right: 18px; spacing: 8px; alignment: center;
+        if root.has-icon: VerticalLayout { alignment: center; Icon { source: root.icon; tint: root.danger ? Look.bad : Look.ink; size: 17px; } }
+        T { text: root.text; color: root.danger ? Look.bad : Look.ink; font-weight: 500; }
+    }
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <color> tint: Look.ink;
+    in property <length> size: 40px;
+    in property <length> glyph: 19px;
+    in property <bool> bare: false;
+    in property <bool> enabled: true;
+    out property <bool> hovered: touch.has-hover;
+    callback clicked;
+    width: root.size; height: root.size;
+    border-radius: root.size / 2;
+    background: touch.has-hover && root.enabled ? Look.wash-strong : root.bare ? transparent : Look.wash;
+    animate background { duration: Look.quick; }
+    opacity: root.enabled ? 1 : 0.4;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+    FocusRing { on: keys.has-focus; radius: root.border-radius; }
+    Icon { source: root.icon; tint: root.tint; size: root.glyph; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <string> count;
+    in property <bool> on;
+    callback clicked;
+    height: 34px;
+    border-radius: 17px;
+    background: root.on ? Look.ink : touch.has-hover ? Look.wash-strong : transparent;
+    animate background { duration: Look.quick; }
+    horizontal-stretch: 0;
+    accessible-role: button;
+    accessible-label: root.text + " " + root.count;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+    FocusRing { on: keys.has-focus; radius: 17px; }
+    HorizontalLayout {
+        padding-left: 14px; padding-right: 14px; spacing: 7px;
+        T { text: root.text; font-weight: root.on ? 600 : 500; color: root.on ? Look.floor : Look.ink; }
+        if root.count != "": T { text: root.count; color: root.on ? Look.floor.with-alpha(0.65) : Look.faint; }
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Toggle inherits Rectangle {
+    in property <bool> on;
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    width: 46px; height: 28px;
+    border-radius: 14px;
+    background: root.on ? Look.light : Look.wash-strong;
+    animate background { duration: Look.quick; }
+    opacity: root.enabled ? 1 : 0.4;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.toggled(!root.on); }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") { root.toggled(!root.on); return accept; }
+            reject
+        }
+    }
+    FocusRing { on: keys.has-focus; radius: 14px; }
+    Rectangle {
+        width: 20px; height: 20px; border-radius: 10px; y: 4px;
+        x: root.on ? 22px : 4px;
+        background: root.on ? Look.on-light : Look.ink;
+        animate x { duration: Look.quick; easing: ease-out; }
+    }
+    TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.toggled(!root.on); } }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <string> label: root.placeholder;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+    in property <bool> multiline: false;
+    out property <bool> has-focus: input.has-focus;
+    callback edited(string);
+    callback accepted(string);
+    callback key(KeyEvent) -> EventResult;
+    key(e) => { reject }
+    public function focus-in() { input.focus(); }
+    public function select-all() { input.select-all(); }
+    height: 40px;
+    min-width: 120px;
+    border-radius: root.multiline ? 14px : self.height / 2;
+    background: input.has-focus ? Look.wash-strong : area.has-hover ? Look.wash.brighter(0.4) : Look.wash;
+    animate background { duration: Look.quick; }
+    border-width: input.has-focus ? 2px : 0px;
+    border-color: Look.light;
+    clip: true;
+    area := TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
+    if root.has-icon: Icon { source: root.icon; tint: Look.dim; size: 17px; x: 14px; y: (parent.height - self.height) / 2; }
+    if input.text == "" && input.preedit-text == "": T {
+        x: root.has-icon ? 40px : 16px; y: root.multiline ? 12px : 0;
+        height: root.multiline ? 20px : 100%; width: parent.width - self.x - 12px;
+        text: root.placeholder; color: Look.faint; overflow: elide;
+    }
+    input := TextInput {
+        x: root.has-icon ? 40px : 16px;
+        y: root.multiline ? 12px : 0;
+        width: parent.width - self.x - 16px;
+        height: root.multiline ? parent.height - 24px : 100%;
+        single-line: !root.multiline;
+        wrap: root.multiline ? word-wrap : no-wrap;
+        color: Look.ink; font-family: Look.text-font; font-size: 14px;
+        selection-background-color: Look.light.with-alpha(0.35);
+        selection-foreground-color: Look.ink;
+        text-cursor-width: 2px;
+        vertical-alignment: root.multiline ? top : center;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(self.text); }
+        key-pressed(e) => { root.key(e) }
+    }
+}
+
+// A thin bar showing where you are, only while there is something to scroll.
+export component ScrollThumb inherits Rectangle {
+    in property <length> view;
+    in property <length> content;
+    in property <length> at;
+    callback jump(length);
+    x: parent.width - 12px;
+    width: 12px;
+    visible: root.content > root.view + 1px;
+    property <length> size: max(40px, root.height * (root.view / max(1px, root.content)));
+    property <length> travel: root.height - root.size;
+    thumb := Rectangle {
+        x: 4px; width: touch.has-hover || touch.pressed ? 6px : 4px;
+        y: root.travel * clamp(root.at / max(1px, root.content - root.view), 0, 1);
+        height: root.size;
+        border-radius: 3px;
+        background: touch.has-hover || touch.pressed ? #ffffff70 : #ffffff30;
+        animate background, width { duration: Look.quick; }
+    }
+    touch := TouchArea {
+        moved => {
+            if (self.pressed) {
+                root.jump(clamp((self.mouse-y - root.size / 2) / max(1px, root.travel), 0, 1) * (root.content - root.view));
+            }
+        }
+        clicked => { root.jump(clamp((self.mouse-y - root.size / 2) / max(1px, root.travel), 0, 1) * (root.content - root.view)); }
+    }
+}
+
+// A scrolling page body with the shared scrollbar.
+export component Scroll inherits Rectangle {
+    in property <length> content-height;
+    in-out property <length> at <=> flick.content-y;
+    flick := Flickable {
+        content-width: self.width;
+        content-height: max(self.height, root.content-height);
+        mouse-drag-pan-enabled: false;
+        @children
+    }
+    ScrollThumb {
+        view: root.height; content: root.content-height; at: -flick.content-y; height: parent.height;
+        jump(to) => { flick.content-y = -to; }
+    }
+}
+
+export component Bar inherits Rectangle {
+    in property <float> value;
+    in property <color> tint: Look.light;
+    height: 6px;
+    border-radius: self.height / 2;
+    background: Look.wash-strong;
+    Rectangle {
+        x: 0; height: 100%; border-radius: parent.border-radius;
+        width: max(root.value > 0 ? root.height : 0px, parent.width * clamp(root.value, 0, 1));
+        background: root.tint;
+        animate width { duration: Look.mid; easing: ease-out; }
+    }
+}
+
+export component Separator inherits Rectangle { height: 1px; background: Look.line; }

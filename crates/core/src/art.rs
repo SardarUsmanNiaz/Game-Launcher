@@ -167,7 +167,10 @@ pub fn from_lch(v: Lch) -> [u8; 3] {
 /// The colour a picture is remembered by: common *and* vivid, not merely common.
 /// Returned with its own lightness; the interface picks lighter and darker versions.
 pub fn dominant(img: &RgbImage) -> [u8; 3] {
-    let Some(s) = fill(img, 64, 64, 0.5) else { return [120, 130, 150] };
+    // Squash rather than crop: the telling colour is often at the edge of a wide panel.
+    let whole = (0.0, 0.0, img.width() as f64, img.height() as f64);
+    let small = scale(img.as_raw(), img.dimensions(), 64, 64, whole, PixelType::U8x3).and_then(|v| RgbImage::from_raw(64, 64, v));
+    let Some(s) = small else { return [120, 130, 150] };
     let mut bins = [(0f32, 0f32, 0f32, 0f32, 0f32); 24];
     for p in s.pixels() {
         let v = to_lch(p.0);

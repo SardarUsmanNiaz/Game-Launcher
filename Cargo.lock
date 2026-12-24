@@ -450,6 +450,7 @@ version = "1.0.0"
 dependencies = [
  "ab_glyph",
  "fast_image_resize",
+ "flate2",
  "image",
  "marquee-sys",
  "notify",

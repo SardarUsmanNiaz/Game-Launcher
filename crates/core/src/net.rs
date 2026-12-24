@@ -1,5 +1,5 @@
-//! Web requests. Only ever to the public addresses listed in the docs, and never
-//! with anything about the user or the PC attached.
+//! Web requests. Only ever to the public addresses listed in the docs. The only thing
+//! they say about the user is the store region, and only when asking for prices.
 
 use std::io::Read;
 use std::sync::OnceLock;
