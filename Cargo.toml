@@ -6,7 +6,6 @@ members = ["crates/sys", "crates/core", "crates/agent", "crates/cli", "crates/ap
 version = "1.0.0"
 edition = "2021"
 publish = false
-repository = "https://github.com/SardarUsmanNiaz/Game-Launcher"
 
 [workspace.dependencies]
 marquee-sys = { path = "crates/sys" }
@@ -25,5 +24,8 @@ strip = true
 [profile.dev]
 opt-level = 1
 debug = 0
+# Mostly generated interface code, which takes far longer to optimise than to run.
+[profile.dev.package.marquee-app]
+opt-level = 0
 [profile.dev.package."*"]
 opt-level = 3

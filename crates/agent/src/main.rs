@@ -314,6 +314,8 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             command(&tsv::parse(&String::from_utf8_lossy(b)), hwnd) as LRESULT
         }
         WM_HOTKEY => {
+            // The app may be behind other windows, and only we may pass the front spot on.
+            AllowSetForegroundWindow(ASFW_ANY);
             if !ipc::signal("Summon") {
                 open_app(&["--summon"]);
             }

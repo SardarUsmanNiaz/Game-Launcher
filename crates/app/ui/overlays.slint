@@ -1,0 +1,206 @@
+import { Look } from "theme.slint";
+import { Icon, T, Title, LitButton, QuietButton, IconButton, Field, Toggle, Bar, FocusRing } from "parts.slint";
+import { Ask, Choice, Do, Icons, Menu, Row, Shell } from "data.slint";
+
+export component MenuLayer inherits Rectangle {
+    visible: Menu.open;
+    property <length> line-h: 40px;
+    property <length> want: rows.preferred-height + 12px;
+    if Menu.open: TouchArea {
+        clicked => { Do.act("menu-close", ""); }
+        pointer-event(e) => { if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) { Do.act("menu-close", ""); } }
+        scroll-event(e) => { accept }
+    }
+    panel := Rectangle {
+        x: clamp(Menu.x, 8px, max(8px, root.width - self.width - 8px));
+        y: clamp(Menu.y, 8px, max(8px, root.height - self.height - 8px));
+        width: clamp(rows.preferred-width + 12px, 220px, 340px);
+        height: min(root.want, root.height - 16px);
+        border-radius: 14px; background: Look.raised.brighter(0.18); border-width: 1px; border-color: Look.line;
+        clip: true;
+        accessible-role: list;
+        TouchArea { }
+        flick := Flickable {
+            x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px; content-height: rows.preferred-height; content-width: self.width; mouse-drag-pan-enabled: false;
+            rows := VerticalLayout {
+                width: parent.width; height: self.preferred-height; alignment: start;
+                for c[i] in Menu.items: Rectangle {
+                    height: c.label == "" ? 11px : c.heading ? 32px : root.line-h;
+                    border-radius: 9px;
+                    background: (Menu.at == i || t.has-hover) && !c.heading && c.label != "" ? Look.wash-strong : transparent;
+                    accessible-role: button; accessible-label: c.label;
+                    accessible-action-default => { Do.act("menu-pick", "\{i}"); }
+                    if c.label == "": Rectangle { height: 1px; y: 5px; background: Look.line; }
+                    if c.label != "": HorizontalLayout {
+                        padding-left: 12px; padding-right: 12px; spacing: 11px;
+                        if c.icon != "" && !c.heading: VerticalLayout { alignment: center; Icon { source: Icons.of(c.icon); size: 17px; tint: c.danger ? Look.bad : Look.ink; } }
+                        T { text: c.label; font-size: c.heading ? 13px : 14px; color: c.heading ? Look.faint : c.danger ? Look.bad : Look.ink; horizontal-stretch: 1; overflow: elide; }
+                        if c.note != "": T { text: c.note; color: Look.faint; font-size: 13px; }
+                        if c.on: VerticalLayout { alignment: center; Icon { source: Icons.of("check"); size: 16px; tint: Look.light; } }
+                    }
+                    t := TouchArea { enabled: !c.heading && c.label != ""; mouse-cursor: pointer; clicked => { Do.act("menu-pick", "\{i}"); } }
+                }
+            }
+        }
+    }
+}
+
+component Labelled inherits VerticalLayout {
+    in property <string> label;
+    in property <string> hint;
+    in-out property <string> text <=> f.text;
+    callback edited(string);
+    callback accepted();
+    public function start() { f.focus-in(); f.select-all(); }
+    spacing: 7px;
+    T { text: root.label; font-size: 13px; font-weight: 500; color: Look.dim; }
+    f := Field { placeholder: root.hint; label: root.label; edited(t) => { root.edited(t); } accepted => { root.accepted(); } }
+}
+
+export component DialogLayer inherits Rectangle {
+    // Clicking outside closes it, like pressing Escape.
+    background: #000000a6;
+    TouchArea { clicked => { Do.act("ask-no", ""); } scroll-event(e) => { accept } }
+    in property <length> list-full; // height of every choice together, worked out in Rust
+    property <length> list-h: min(root.list-full, max(120px, root.height - 420px));
+    panel := Rectangle {
+        width: min(root.width - 48px, 540px);
+        height: min(root.height - 48px, body.preferred-height);
+        x: (root.width - self.width) / 2; y: (root.height - self.height) / 2;
+        border-radius: 22px; background: Look.raised; clip: true;
+        accessible-role: groupbox; accessible-label: Ask.title;
+        TouchArea { }
+        body := VerticalLayout {
+            alignment: start; width: panel.width; height: self.preferred-height;
+            if Ask.art.width > 0: Rectangle {
+                height: 190px; clip: true;
+                Image { width: 100%; height: 100%; source: Ask.art; image-fit: cover; }
+                Rectangle { background: @linear-gradient(180deg, transparent 30%, Look.raised 100%); }
+            }
+            VerticalLayout {
+                padding: 28px; padding-top: Ask.art.width > 0 ? 4px : 28px; spacing: 18px; alignment: start;
+                VerticalLayout {
+                    spacing: 8px;
+                    if Ask.title != "": Title { text: Ask.title; font-size: 23px; wrap: word-wrap; }
+                    if Ask.big != "": Title { text: Ask.big; font-size: 52px; }
+                    if Ask.big-note != "": T { text: Ask.big-note; font-size: 15px; color: Look.dim; wrap: word-wrap; }
+                    if Ask.text != "": T { text: Ask.text; color: Look.dim; font-size: 14.5px; wrap: word-wrap; }
+                }
+                if Ask.facts.length > 0: VerticalLayout {
+                    for f in Ask.facts: HorizontalLayout {
+                        padding-top: 7px; padding-bottom: 7px; spacing: 18px;
+                        T { text: f.name; color: Look.dim; vertical-alignment: top; }
+                        T { text: f.value; font-weight: 500; horizontal-stretch: 1; horizontal-alignment: right; wrap: char-wrap; color: f.warn ? Look.warn : Look.ink; }
+                    }
+                }
+                if Ask.rate: HorizontalLayout {
+                    alignment: start; spacing: 4px;
+                    for i in 5: Rectangle {
+                        width: 34px; height: 34px;
+                        accessible-role: button; accessible-label: "\{i + 1} of 5 stars"; accessible-action-default => { Do.act("ask-star", "\{i + 1}"); }
+                        Icon { source: i < Ask.stars ? @image-url("icons/star-fill.svg") : @image-url("icons/star.svg"); tint: i < Ask.stars ? Look.light : Look.faint; size: 26px; }
+                        TouchArea { mouse-cursor: pointer; clicked => { Do.act("ask-star", "\{i + 1}"); } }
+                    }
+                }
+                if Ask.label != "": Labelled { label: Ask.label; hint: Ask.hint; text <=> Ask.field; edited(t) => { Do.act("ask-field", t); } accepted => { Do.act("ask-yes", ""); } init => { self.start(); } }
+                if Ask.choices.length > 0 || Ask.choices-label != "": VerticalLayout {
+                    spacing: 7px;
+                    if Ask.choices-label != "": T { text: Ask.choices-label; font-size: 13px; font-weight: 500; color: Look.dim; }
+                    Rectangle {
+                        height: root.list-h; border-radius: 14px; background: Look.wash; clip: true;
+                        Flickable {
+                            content-height: root.list-full; content-width: self.width; mouse-drag-pan-enabled: false;
+                            VerticalLayout {
+                                x: 0; y: 0; width: parent.width; height: root.list-full; alignment: start;
+                                for c[i] in Ask.choices: Rectangle {
+                                    height: c.heading ? 34px : 54px;
+                                    background: t.has-hover ? Look.wash : transparent;
+                                    accessible-role: button; accessible-label: c.label; accessible-checkable: !c.heading; accessible-checked: c.on;
+                                    accessible-action-default => { Do.act("ask-choice", c.id); }
+                                    keys := FocusScope { enabled: !c.heading; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { Do.act("ask-choice", c.id); return accept; } reject } }
+                                    if keys.has-focus: Rectangle { x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px; border-radius: 12px; border-width: 2px; border-color: Look.light; }
+                                    HorizontalLayout {
+                                        padding-left: 14px; padding-right: 14px; spacing: 13px;
+                                        if c.icon != "": VerticalLayout { alignment: center; Icon { source: Icons.of(c.icon); size: 19px; tint: c.danger ? Look.bad : Look.ink; } }
+                                        if c.thumb.width > 0: VerticalLayout { alignment: center; Rectangle { width: 28px; height: 42px; border-radius: 4px; clip: true; Image { width: 100%; height: 100%; source: c.thumb; image-fit: cover; } } }
+                                        VerticalLayout {
+                                            alignment: center; spacing: 1px; horizontal-stretch: 1;
+                                            T { text: c.label; font-weight: c.heading ? 600 : 500; font-size: c.heading ? 13px : 14px; color: c.heading ? Look.dim : Look.ink; overflow: elide; }
+                                            if c.note != "" && !c.heading: T { text: c.note; font-size: 12.5px; color: Look.dim; overflow: elide; }
+                                        }
+                                        if c.on: VerticalLayout { alignment: center; Icon { source: Icons.of("check"); size: 18px; tint: Look.light; } }
+                                    }
+                                    t := TouchArea { enabled: !c.heading; mouse-cursor: pointer; clicked => { Do.act("ask-choice", c.id); } }
+                                }
+                            }
+                        }
+                    }
+                }
+                if Ask.label2 != "": Labelled { label: Ask.label2; hint: Ask.hint2; text <=> Ask.field2; accepted => { Do.act("ask-yes", ""); } }
+                if Ask.label3 != "": Labelled { label: Ask.label3; hint: Ask.hint3; text <=> Ask.field3; accepted => { Do.act("ask-yes", ""); } }
+                if Ask.flag-label != "": HorizontalLayout {
+                    spacing: 14px;
+                    T { text: Ask.flag-label; horizontal-stretch: 1; wrap: word-wrap; }
+                    VerticalLayout { alignment: center; Toggle { on: Ask.flag; label: Ask.flag-label; toggled(v) => { Do.act("ask-flag", v ? "1" : "0"); } } }
+                }
+                HorizontalLayout {
+                    spacing: 10px; alignment: end;
+                    if Ask.other != "": QuietButton { height: 44px; text: Ask.other; clicked => { Do.act("ask-other", ""); } }
+                    if Ask.no != "": QuietButton { height: 44px; text: Ask.no; clicked => { Do.act("ask-no", ""); } }
+                    if Ask.yes != "" && Ask.danger: Rectangle {
+                        height: 44px; border-radius: 22px; background: dt.has-hover ? #ff8f80 : #f27b6b; horizontal-stretch: 0;
+                        accessible-role: button; accessible-label: Ask.yes; accessible-action-default => { Do.act("ask-yes", ""); }
+                        HorizontalLayout { padding-left: 24px; padding-right: 24px; T { text: Ask.yes; color: #2b0b07; font-weight: 600; font-size: 15px; } }
+                        dt := TouchArea { mouse-cursor: pointer; clicked => { Do.act("ask-yes", ""); } }
+                    }
+                    if Ask.yes != "" && !Ask.danger: LitButton { text: Ask.yes; enabled: !Ask.busy; clicked => { Do.act("ask-yes", ""); } }
+                }
+            }
+        }
+    }
+}
+
+export component ToastLayer inherits Rectangle {
+    // Quiet news about background work, bottom right.
+    if Shell.busy != "": Rectangle {
+        x: parent.width - self.width - 24px; y: parent.height - 62px; width: work.preferred-width; height: 40px; border-radius: 20px; background: Look.raised.brighter(0.18);
+        work := HorizontalLayout {
+            padding-left: 18px; padding-right: 18px; spacing: 12px;
+            T { text: Shell.busy; font-size: 13px; color: Look.dim; }
+            if Shell.busy-share >= 0: VerticalLayout { alignment: center; Bar { width: 90px; height: 4px; value: Shell.busy-share; } }
+        }
+    }
+    if Shell.toast != "": Rectangle {
+        x: (parent.width - self.width) / 2; y: parent.height - self.height - 28px;
+        width: min(parent.width - 48px, words.preferred-width); height: 52px; border-radius: 26px;
+        background: Look.ink;
+        words := HorizontalLayout {
+            padding-left: 22px; padding-right: Shell.toast-label != "" ? 8px : 22px; spacing: 14px;
+            if Shell.toast-bad: VerticalLayout { alignment: center; Icon { source: Icons.of("warning"); tint: #a32313; size: 19px; } }
+            T { text: Shell.toast; color: #17181c; font-weight: 500; overflow: elide; accessible-role: text; accessible-label: Shell.toast; }
+            if Shell.toast-label != "": VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 36px; border-radius: 18px; background: tt.has-hover ? #00000026 : #00000014;
+                    accessible-role: button; accessible-label: Shell.toast-label; accessible-action-default => { Do.act("toast", ""); }
+                    HorizontalLayout { padding-left: 16px; padding-right: 16px; T { text: Shell.toast-label; color: #17181c; font-weight: 600; } }
+                    tt := TouchArea { mouse-cursor: pointer; clicked => { Do.act("toast", ""); } }
+                }
+            }
+        }
+    }
+}
+
+// The lights go down.
+export component Curtain inherits Rectangle {
+    background: black;
+    opacity: Shell.leaving ? 1 : 0;
+    visible: self.opacity > 0;
+    animate opacity { duration: Look.slow; easing: ease-in; }
+    TouchArea { enabled: Shell.leaving; }
+    VerticalLayout {
+        alignment: center; spacing: 10px;
+        Title { text: Shell.leaving-name; font-size: 44px; horizontal-alignment: center; wrap: word-wrap; }
+        T { text: "Starting"; color: Look.dim; font-size: 16px; horizontal-alignment: center; }
+    }
+}

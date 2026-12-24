@@ -1,8 +1,8 @@
-import "fonts/MonaSans-Regular.ttf";
-import "fonts/MonaSans-Medium.ttf";
-import "fonts/MonaSans-SemiBold.ttf";
-import "fonts/MonaSansDisplayExpanded-Bold.ttf";
-import "fonts/MonaSansDisplayExpanded-ExtraBold.ttf";
+import "../../../assets/fonts/MonaSans-Regular.ttf";
+import "../../../assets/fonts/MonaSans-Medium.ttf";
+import "../../../assets/fonts/MonaSans-SemiBold.ttf";
+import "../../../assets/fonts/MonaSansDisplayExpanded-Bold.ttf";
+import "../../../assets/fonts/MonaSansDisplayExpanded-ExtraBold.ttf";
 
 // Every colour, size and speed. The four art colours are set from Rust whenever
 // a different game is lit up; everything else is derived from them.
@@ -11,7 +11,6 @@ export global Look {
     in-out property <color> raised: #20232c;
     in-out property <color> light: #dfe4f2;
     in-out property <color> on-light: #14161c;
-    animate floor, raised, light, on-light { duration: root.slow; easing: ease-out; }
 
     out property <color> ink: #f5f3ef;
     out property <color> dim: #f5f3efb8;

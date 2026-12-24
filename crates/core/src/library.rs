@@ -139,7 +139,8 @@ pub fn merge(db: &mut Db, seen: &Seen, kb: &Knowledge) -> Result<Changes> {
             },
         };
         tx.prepare_cached(
-            "UPDATE game SET dir=?1, presence=1, name=CASE WHEN name_locked THEN name ELSE ?2 END,
+            // Only folders no store claims get here, so a game its store has let go of becomes the player's own.
+            "UPDATE game SET dir=?1, presence=1, launch=CASE WHEN source='local' THEN launch ELSE '' END, source='local', name=CASE WHEN name_locked THEN name ELSE ?2 END,
              exe=CASE WHEN exe_locked THEN exe ELSE ?3 END, fingerprint=?4, knowledge=coalesce(?5, knowledge),
              steam_appid=CASE WHEN appid_locked THEN steam_appid ELSE coalesce(?6, steam_appid) END WHERE id=?7",
         )?
@@ -274,7 +275,7 @@ pub fn read_journal(db: &Db) -> Result<Vec<i64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::detect::Source;
+    use crate::detect::{Detected, Source};
     use crate::scan::tests::fake_exe;
 
     fn rescan(db: &mut Db, root: &Path) -> Changes {
@@ -282,6 +283,22 @@ mod tests {
         let ignored = db.ignored().unwrap();
         let loose = scan::scan(root, &kb, &|p| ignored.iter().any(|i| detect::same_dir(i, p)), &mut |_| {});
         merge(db, &Seen { store: vec![], loose, searched: vec![root.to_path_buf()] }, &kb).unwrap()
+    }
+
+    #[test]
+    fn a_game_its_store_let_go_of_becomes_the_players_own() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path().join("Tunic");
+        fake_exe(&d.join("Tunic.exe"), 2000);
+        std::fs::write(d.join("UnityPlayer.dll"), b"x").unwrap();
+        let mut db = Db::memory().unwrap();
+        let mut s = Detected::new(Source::Epic, "t1", "Tunic", &d);
+        s.launch = Some("com.epicgames.launcher://apps/t1".into());
+        merge(&mut db, &Seen { store: vec![s], loose: vec![], searched: vec![] }, &Knowledge::none()).unwrap();
+        rescan(&mut db, t.path());
+        let g = &db.games().unwrap()[0];
+        assert_eq!((g.source, g.launch.as_str(), g.presence), (Source::Local, "", crate::db::Presence::Installed));
+        assert!(rescan(&mut db, t.path()).is_empty());
     }
 
     #[test]

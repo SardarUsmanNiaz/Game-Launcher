@@ -1,0 +1,406 @@
+import { Look } from "theme.slint";
+import { Icon, T, Title, LitButton, QuietButton, IconButton, Chip, Field, Toggle, Scroll, Separator, Bar, FocusRing } from "parts.slint";
+import { Choice, Do, DriveInfo, Free, Icons, Offer, Recap, Row, Saves, Setup, Shell, Store } from "data.slint";
+import { Columns, Ranked } from "charts.slint";
+import { AboutSlint } from "std-widgets.slint";
+
+component PageHead inherits VerticalLayout {
+    in property <string> title;
+    in property <string> text;
+    spacing: 8px; alignment: start;
+    Title { text: root.title; font-size: 34px; wrap: word-wrap; }
+    if root.text != "": T { text: root.text; color: Look.dim; font-size: 15px; wrap: word-wrap; max-width: 720px; }
+}
+
+component Heading inherits T { font-size: 19px; font-weight: 600; }
+
+// Storage
+
+component DriveBar inherits VerticalLayout {
+    in property <DriveInfo> d;
+    spacing: 10px; alignment: start;
+    HorizontalLayout {
+        spacing: 12px;
+        T { text: d.name; font-weight: 600; font-size: 16px; }
+        T { text: d.note; color: Look.dim; horizontal-stretch: 1; overflow: elide; }
+        T { text: d.free-text; font-weight: 600; color: d.tight ? Look.warn : Look.ink; }
+    }
+    Rectangle {
+        height: 14px; border-radius: 7px; background: Look.wash; clip: true;
+        Rectangle { x: 0; width: parent.width * d.games; background: Look.light; }
+        Rectangle { x: parent.width * d.games + (d.games > 0 ? 2px : 0px); width: max(0px, parent.width * d.other); background: Look.ink.with-alpha(0.28); }
+    }
+    if d.games > 0: HorizontalLayout {
+        spacing: 20px; alignment: start;
+        HorizontalLayout { spacing: 7px; VerticalLayout { alignment: center; Rectangle { width: 9px; height: 9px; border-radius: 5px; background: Look.light; } } T { text: d.games-text; font-size: 13px; color: Look.dim; } }
+        HorizontalLayout { spacing: 7px; VerticalLayout { alignment: center; Rectangle { width: 9px; height: 9px; border-radius: 5px; background: Look.ink.with-alpha(0.28); } } T { text: "Everything else"; font-size: 13px; color: Look.dim; } }
+    }
+}
+
+component Thumb inherits Rectangle {
+    in property <image> source;
+    width: 36px; height: 54px; border-radius: 5px; clip: true; background: Look.wash;
+    Image { width: 100%; height: 100%; source: root.source; image-fit: cover; }
+}
+
+export component StoragePage inherits Rectangle {
+    Scroll {
+        content-height: body.preferred-height + 120px;
+        body := VerticalLayout {
+            x: Look.gutter; y: 88px; width: min(parent.width - 2 * Look.gutter, 1120px); height: self.preferred-height; spacing: 40px; alignment: start;
+            PageHead { title: "Storage"; text: Store.note; }
+            VerticalLayout { spacing: 28px; for d in Store.drives: DriveBar { d: d; } }
+            if Store.job != "": Rectangle {
+                height: 84px; border-radius: 16px; background: Look.raised;
+                VerticalLayout {
+                    padding: 18px; spacing: 12px;
+                    HorizontalLayout { spacing: 12px; T { text: Store.job; font-weight: 600; horizontal-stretch: 1; overflow: elide; } QuietButton { height: 30px; text: "Stop"; clicked => { Do.act("stop-job", ""); } } }
+                    Bar { value: Store.job-share; }
+                }
+            }
+            if Store.advice.length > 0: VerticalLayout {
+                spacing: 14px; alignment: start;
+                Heading { text: "Worth doing"; }
+                for a in Store.advice: Rectangle {
+                    height: 78px; border-radius: 14px; background: Look.raised;
+                    HorizontalLayout {
+                        padding: 12px; padding-right: 18px; spacing: 16px;
+                        Thumb { source: a.thumb; }
+                        VerticalLayout { alignment: center; spacing: 3px; horizontal-stretch: 1; T { text: a.name; font-weight: 600; overflow: elide; } T { text: a.note; color: Look.dim; overflow: elide; } }
+                        VerticalLayout { alignment: center; QuietButton { height: 36px; text: a.a; clicked => { Do.act(a.b, a.id); } } }
+                    }
+                }
+            }
+            VerticalLayout {
+                spacing: 8px; alignment: start;
+                HorizontalLayout {
+                    spacing: 6px; alignment: start;
+                    Chip { text: "Biggest"; on: Store.view == "big"; clicked => { Do.act("storage-view", "big"); } }
+                    Chip { text: "Not played in 6 months"; on: Store.view == "idle"; clicked => { Do.act("storage-view", "idle"); } }
+                    Chip { text: "Compressed"; on: Store.view == "packed"; clicked => { Do.act("storage-view", "packed"); } }
+                }
+                if Store.games.length == 0: T { height: 60px; color: Look.dim; text: Store.view == "packed" ? "Nothing is compressed yet. Compressing keeps a game playable and takes less room." : Store.view == "idle" ? "You've played everything recently." : "Sizes appear here once your games have been measured."; }
+                for g in Store.games: Rectangle {
+                    height: 74px;
+                    row := TouchArea { clicked => { Do.act("open", g.id); } }
+                    Rectangle { x: -12px; width: parent.width + 24px; border-radius: 12px; background: row.has-hover ? Look.wash : transparent; }
+                    HorizontalLayout {
+                        padding-top: 10px; padding-bottom: 10px; spacing: 16px;
+                        Thumb { source: g.thumb; }
+                        VerticalLayout { alignment: center; spacing: 3px; horizontal-stretch: 1; min-width: 160px; T { text: g.name; font-weight: 600; overflow: elide; } T { text: g.note; color: Look.dim; font-size: 13px; overflow: elide; } }
+                        VerticalLayout { alignment: center; Bar { width: 180px; value: g.share; } }
+                        T { width: 76px; text: g.value; horizontal-alignment: right; font-weight: 600; }
+                        VerticalLayout { alignment: center; more := IconButton { size: 34px; bare: true; icon: @image-url("icons/dots-three.svg"); label: "What to do with " + g.name; clicked => { Do.act("storage-menu", "\{g.id} \{more.absolute-position.x / 1px} \{(more.absolute-position.y + 38px) / 1px}"); } } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Saves
+
+export component SavesPage inherits Rectangle {
+    property <length> list-w: clamp(root.width * 0.34, 300px, 420px);
+    VerticalLayout {
+        x: Look.gutter; y: 88px; width: root.width - 2 * Look.gutter; height: root.height - 88px; spacing: 26px;
+        HorizontalLayout {
+            spacing: 24px;
+            PageHead { title: "Save time machine"; text: Saves.note; horizontal-stretch: 1; }
+            VerticalLayout { alignment: start; horizontal-stretch: 0; QuietButton { horizontal-stretch: 0; text: Saves.folder == "" ? "Share between PCs" : "Shared folder"; icon: Icons.of("folder"); has-icon: true; clicked => { Do.act("saves-folder", ""); } } }
+        }
+        HorizontalLayout {
+            spacing: 40px; vertical-stretch: 1;
+            Scroll {
+                width: root.list-w; content-height: names.preferred-height + 40px;
+                names := VerticalLayout {
+                    x: 0; y: 0; width: parent.width - 14px; height: self.preferred-height; spacing: 4px; alignment: start;
+                    if Saves.games.length == 0: T { wrap: word-wrap; color: Look.dim; text: "No copies yet. To make the first one now, choose Copy saves now in any game's menu."; }
+                    for g in Saves.games: Rectangle {
+                        height: 74px; border-radius: 12px; background: Saves.open == g.id ? Look.wash-strong : t.has-hover ? Look.wash : transparent;
+                        accessible-role: button; accessible-label: g.name; accessible-action-default => { Do.act("saves-open", g.id); }
+                        HorizontalLayout {
+                            padding: 10px; spacing: 14px;
+                            Thumb { source: g.thumb; }
+                            VerticalLayout { alignment: center; spacing: 3px; T { text: g.name; font-weight: 600; overflow: elide; } T { text: g.note; color: Look.dim; font-size: 13px; overflow: elide; } }
+                        }
+                        t := TouchArea { mouse-cursor: pointer; clicked => { Do.act("saves-open", g.id); } }
+                    }
+                }
+            }
+            Scroll {
+                horizontal-stretch: 1; content-height: copies.preferred-height + 60px;
+                copies := VerticalLayout {
+                    x: 0; y: 0; width: parent.width - 14px; height: self.preferred-height; spacing: 6px; alignment: start;
+                    if Saves.open != "": HorizontalLayout {
+                        height: 48px; spacing: 12px;
+                        Title { text: Saves.open-name; font-size: 21px; horizontal-stretch: 1; overflow: elide; }
+                        VerticalLayout { alignment: center; QuietButton { height: 38px; text: "Copy saves now"; icon: Icons.of("disk"); has-icon: true; clicked => { Do.act("save-now", Saves.open); } } }
+                    }
+                    if Saves.open != "" && Saves.copies.length == 0: T { color: Look.dim; text: "No copies of this game yet."; }
+                    for c in Saves.copies: Rectangle {
+                        height: 72px;
+                        Rectangle { x: 7px; width: 2px; background: Look.line; }
+                        Rectangle { x: 3px; y: 24px; width: 10px; height: 10px; border-radius: 5px; background: c.on ? Look.light : Look.ink.with-alpha(0.45); }
+                        HorizontalLayout {
+                            x: 30px; width: parent.width - 30px; spacing: 8px;
+                            VerticalLayout { alignment: center; spacing: 3px; horizontal-stretch: 1; T { text: c.name; font-weight: 600; overflow: elide; } T { text: c.note; color: Look.dim; font-size: 13px; overflow: elide; } }
+                            VerticalLayout { alignment: center; IconButton { size: 34px; bare: true; icon: Icons.of(c.on ? "pin-fill" : "pin"); tint: c.on ? Look.light : Look.dim; label: c.on ? "Stop keeping this copy forever" : "Keep this copy forever"; clicked => { Do.act("pin-copy", c.id); } } }
+                            VerticalLayout { alignment: center; IconButton { size: 34px; bare: true; icon: Icons.of("trash"); tint: Look.dim; label: "Delete this copy"; clicked => { Do.act("drop-copy", c.id); } } }
+                            VerticalLayout { alignment: center; QuietButton { height: 36px; text: "Go back to this"; clicked => { Do.act("restore-copy", c.id); } } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Recap
+
+export component RecapPage inherits Rectangle {
+    property <bool> wide: root.width > 1180px;
+    property <length> card-w: Recap.tall ? 300px : 420px;
+    property <length> main-w: root.wide ? root.width - 2 * Look.gutter - root.card-w - 64px : root.width - 2 * Look.gutter;
+    Scroll {
+        content-height: max(body.preferred-height, root.wide ? 0px : 0px) + 120px + (root.wide || !Recap.any ? 0px : share.preferred-height + 48px);
+        body := VerticalLayout {
+            x: Look.gutter; y: 88px; width: min(root.main-w, 900px); height: self.preferred-height; spacing: 40px; alignment: start;
+            HorizontalLayout {
+                spacing: 6px; alignment: start;
+                if Recap.years.length > 1: HorizontalLayout { spacing: 4px; for y in Recap.years: Chip { text: y.label; on: y.on; clicked => { Do.act("recap-year", y.id); } } }
+            }
+            if !Recap.any: PageHead { title: "Your year starts now"; text: "Play something. Marquee counts the hours from here on, and this page turns them into a year worth looking back on."; }
+            if Recap.any: VerticalLayout {
+                spacing: 6px; alignment: start;
+                T { text: "Your \{Recap.year} in games"; font-size: 18px; font-weight: 600; }
+                HorizontalLayout { spacing: 12px; alignment: start; Title { text: Recap.total; font-size: 116px; } VerticalLayout { alignment: end; padding-bottom: 20px; T { text: Recap.unit; font-size: 26px; font-weight: 600; } } }
+                T { text: Recap.line; font-size: 16px; color: Look.dim; wrap: word-wrap; }
+            }
+            if Recap.any: VerticalLayout { spacing: 18px; alignment: start; Heading { text: "Most played"; } Ranked { data: Recap.games; act: "open"; } }
+            if Recap.any: VerticalLayout { spacing: 14px; alignment: start; Heading { text: "Month by month"; } Columns { height: 190px; data: Recap.months; name: "Hours played each month"; } }
+            if Recap.any: VerticalLayout { spacing: 14px; alignment: start; Heading { text: "Time of day"; } Columns { height: 150px; data: Recap.hours; every: 6; name: "Hours played at each time of day"; } }
+            if Recap.any: VerticalLayout {
+                spacing: 0; alignment: start;
+                Heading { text: "Only you"; height: 40px; }
+                for f in Recap.facts: Rectangle {
+                    height: 50px;
+                    T { x: 0; width: 45%; height: 100%; text: f.name; color: Look.dim; overflow: elide; }
+                    T { x: parent.width * 0.45; width: 55%; height: 100%; text: f.value; font-weight: 600; overflow: elide; horizontal-alignment: right; }
+                    Rectangle { y: parent.height - 1px; height: 1px; background: Look.line; }
+                }
+            }
+        }
+        share := VerticalLayout {
+            visible: Recap.any;
+            x: root.wide ? root.width - Look.gutter - root.card-w : Look.gutter; y: root.wide ? 88px : body.y + body.preferred-height + 48px;
+            width: root.card-w; height: self.preferred-height; spacing: 16px; alignment: start;
+            HorizontalLayout { spacing: 4px; alignment: start; Chip { text: "Tall"; on: Recap.tall; clicked => { Do.act("card-shape", "tall"); } } Chip { text: "Wide"; on: !Recap.tall; clicked => { Do.act("card-shape", "wide"); } } }
+            Rectangle {
+                width: root.card-w; height: Recap.tall ? root.card-w * 16 / 9 : root.card-w * 9 / 16; border-radius: 16px; clip: true; background: Look.raised;
+                Image { width: 100%; height: 100%; source: Recap.card; image-fit: cover; accessible-role: image; accessible-label: "Card with your year in games"; }
+            }
+            HorizontalLayout { spacing: 10px; LitButton { text: "Copy picture"; horizontal-stretch: 1; clicked => { Do.act("card-copy", ""); } } QuietButton { height: 44px; text: "Save"; clicked => { Do.act("card-save", ""); } } }
+        }
+    }
+}
+
+// Free games and wishlist
+
+component OfferCard inherits Rectangle {
+    in property <Offer> o;
+    in property <string> act: "offer";
+    in property <bool> removable;
+    height: self.width * 0.5625 + 92px;
+    accessible-role: button; accessible-label: o.title + ", " + o.store + ", " + o.note; accessible-action-default => { Do.act(root.act, o.id); }
+    Rectangle {
+        y: 0; height: root.width * 0.5625; border-radius: 14px; clip: true; background: Look.raised;
+        Image { width: 100%; height: 100%; source: o.art; image-fit: cover; opacity: t.has-hover ? 1 : 0.92; animate opacity { duration: Look.quick; } }
+        if o.off != "": Rectangle { x: 12px; y: 12px; height: 28px; width: off.preferred-width + 22px; border-radius: 14px; background: Look.light; off := T { x: 11px; height: 100%; text: o.off; color: Look.on-light; font-weight: 600; } }
+    }
+    T { y: root.width * 0.5625 + 12px; height: 22px; width: 100%; text: o.title; font-size: 16px; font-weight: 600; overflow: elide; }
+    HorizontalLayout {
+        y: root.width * 0.5625 + 38px; height: 20px; spacing: 8px; alignment: start;
+        T { text: o.store; color: Look.dim; }
+        if o.price != "": T { text: o.price; font-weight: 600; }
+        if o.was != "": Rectangle { width: was.preferred-width; was := T { height: 100%; text: o.was; color: Look.faint; } Rectangle { height: 1px; y: 10px; background: Look.faint; } }
+    }
+    T { y: root.width * 0.5625 + 60px; height: 20px; width: 100%; text: o.note; color: Look.dim; font-size: 13px; overflow: elide; }
+    t := TouchArea { mouse-cursor: pointer; clicked => { Do.act(root.act, o.id); } }
+    if root.removable: IconButton { x: parent.width - 44px; y: 10px; size: 34px; icon: Icons.of("x"); glyph: 15px; label: "Remove " + o.title + " from your wishlist"; background: #000000a0; clicked => { Do.act("wish-remove", o.id); } }
+}
+
+component Offers inherits Rectangle {
+    in property <[Offer]> list;
+    in property <string> act: "offer";
+    in property <bool> removable;
+    property <int> cols: max(1, floor((root.width + 24px) / 304px));
+    property <length> w: (root.width - (root.cols - 1) * 24px) / root.cols;
+    property <length> h: root.w * 0.5625 + 92px;
+    height: ceil(root.list.length / root.cols) * (root.h + 20px);
+    for o[i] in root.list: OfferCard { o: o; act: root.act; removable: root.removable; x: mod(i, root.cols) * (root.w + 24px); y: floor(i / root.cols) * (root.h + 20px); width: root.w; }
+}
+
+export component FreePage inherits Rectangle {
+    Scroll {
+        content-height: body.preferred-height + 120px;
+        body := VerticalLayout {
+            x: Look.gutter; y: 88px; width: min(parent.width - 2 * Look.gutter, 1500px); height: self.preferred-height; spacing: 36px; alignment: start;
+            PageHead { title: "Free games and your wishlist"; text: Free.note; }
+            if Free.now.length > 0: VerticalLayout { spacing: 18px; alignment: start; Heading { text: "Free to keep right now"; } Offers { list: Free.now; } }
+            if Free.next.length > 0: VerticalLayout { spacing: 18px; alignment: start; Heading { text: "Coming next"; } Offers { list: Free.next; } }
+            VerticalLayout {
+                spacing: 18px; alignment: start;
+                HorizontalLayout { height: 40px; spacing: 12px; Heading { text: "Your wishlist"; horizontal-stretch: 1; } QuietButton { text: "Add a game"; icon: Icons.of("plus"); has-icon: true; clicked => { Do.act("wish-add", ""); } } }
+                if Free.wishes.length == 0: T { color: Look.dim; wrap: word-wrap; text: "Add games you want, and Marquee shows here when their price drops."; }
+                if Free.wishes.length > 0: Offers { list: Free.wishes; act: "wish-open"; removable: true; }
+            }
+        }
+    }
+}
+
+// Settings
+
+component Setting inherits Rectangle {
+    in property <string> label;
+    in property <string> note;
+    min-height: 66px;
+    HorizontalLayout {
+        padding-top: 12px; padding-bottom: 13px; spacing: 24px;
+        VerticalLayout {
+            horizontal-stretch: 1; spacing: 3px; alignment: center;
+            T { text: root.label; font-weight: 500; font-size: 15px; wrap: word-wrap; }
+            if root.note != "": T { text: root.note; color: Look.dim; font-size: 13px; wrap: word-wrap; }
+        }
+        VerticalLayout { alignment: center; HorizontalLayout { spacing: 6px; @children } }
+    }
+    Rectangle { y: parent.height - 1px; height: 1px; background: Look.line; }
+}
+
+component Pick inherits HorizontalLayout {
+    in property <[Choice]> options;
+    in property <string> value;
+    in property <string> act;
+    spacing: 4px;
+    for o in root.options: Chip { text: o.label; on: root.value == o.id; clicked => { Do.act(root.act, o.id); } }
+}
+
+component Section inherits VerticalLayout {
+    in property <string> title;
+    in property <string> text;
+    alignment: start;
+    Title { text: root.title; font-size: 26px; height: 44px; }
+    if root.text != "": T { text: root.text; color: Look.dim; wrap: word-wrap; }
+    Rectangle { height: 14px; }
+    @children
+}
+
+export component SettingsPage inherits Rectangle {
+    VerticalLayout {
+        x: Look.gutter - 14px; y: 84px; width: 200px; height: self.preferred-height; spacing: 2px; alignment: start;
+        for s in [
+            { id: "games", label: "Games" }, { id: "look", label: "Look and feel" }, { id: "play", label: "Playing" },
+            { id: "saves", label: "Saves" }, { id: "phone", label: "Phone and controller" }, { id: "privacy", label: "Privacy and data" }, { id: "about", label: "About" },
+        ]: Rectangle {
+            height: 40px; border-radius: 10px; background: Setup.section == s.id ? Look.wash-strong : t.has-hover ? Look.wash : transparent;
+            accessible-role: tab; accessible-label: s.label; accessible-action-default => { Do.act("section", s.id); }
+            keys := FocusScope { key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { Do.act("section", s.id); return accept; } reject } }
+            FocusRing { on: keys.has-focus; radius: 10px; }
+            T { x: 14px; height: 100%; text: s.label; font-weight: Setup.section == s.id ? 600 : 400; font-size: 15px; }
+            t := TouchArea { mouse-cursor: pointer; clicked => { Do.act("section", s.id); } }
+        }
+    }
+    Scroll {
+        x: Look.gutter + 236px; width: root.width - self.x; height: 100%;
+        content-height: body.preferred-height + 140px;
+        body := VerticalLayout {
+            x: 0; y: 84px; width: min(parent.width - Look.gutter, 760px); height: self.preferred-height; alignment: start;
+
+            if Setup.section == "games": Section {
+                title: "Games"; text: "Steam, Epic, GOG, EA, Ubisoft, Xbox, Riot, Battle.net and Amazon are found by themselves. Add any folder that holds games of its own.";
+                for f in Setup.folders: Setting {
+                    label: f.label; note: f.note;
+                    IconButton { size: 34px; bare: true; icon: Icons.of("folder"); label: "Open " + f.label; clicked => { Do.act("open-path", f.label); } }
+                    IconButton { size: 34px; bare: true; icon: Icons.of("x"); glyph: 16px; label: "Stop looking in " + f.label; clicked => { Do.act("folder-remove", f.id); } }
+                }
+                Rectangle { height: 16px; }
+                HorizontalLayout {
+                    alignment: start; spacing: 10px;
+                    QuietButton { text: "Add a folder"; icon: Icons.of("folder-plus"); has-icon: true; clicked => { Do.act("add-folder", ""); } }
+                    QuietButton { text: "Look for games again"; clicked => { Do.act("rescan", ""); } }
+                    QuietButton { text: "Import Steam shortcuts"; clicked => { Do.act("shortcuts", ""); } }
+                }
+                if Setup.ignored.length > 0: VerticalLayout {
+                    padding-top: 34px; alignment: start;
+                    Heading { text: "Left out"; height: 34px; }
+                    for f in Setup.ignored: Setting { label: f.label; QuietButton { height: 34px; text: "Show again"; clicked => { Do.act("unignore", f.label); } } }
+                }
+                Rectangle { height: 30px; }
+                Setting { label: "Game knowledge"; note: Setup.knowledge; QuietButton { height: 34px; text: "Update"; clicked => { Do.act("knowledge", ""); } } }
+            }
+            if Setup.section == "look": Section {
+                title: "Look and feel"; text: "Colours always come from the game you have selected.";
+                Setting { label: "Background"; Pick { act: "set-theme"; value: Setup.theme; options: [{ id: "tinted", label: "Tinted" }, { id: "black", label: "Black" }]; } }
+                Setting { label: "Cover size"; Pick { act: "set-size"; value: Setup.size; options: [{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }]; } }
+                Setting { label: "Names under covers"; Toggle { on: Setup.captions; label: "Names under covers"; toggled(v) => { Do.act("set-captions", v ? "1" : "0"); } } }
+                Setting { label: "Less motion"; note: "Follows Windows unless you turn it on here."; Toggle { on: Setup.calm; label: "Less motion"; toggled(v) => { Do.act("set-calm", v ? "1" : "0"); } } }
+                Setting {
+                    label: "Drawing"; note: Setup.render-changed ? "Restart Marquee to use this." : "Light uses the least memory. Graphics card is smoother on fast or very large screens and uses about 100 MB more.";
+                    if Setup.render-changed: QuietButton { height: 34px; text: "Restart"; clicked => { Do.act("restart", ""); } }
+                    Pick { act: "set-render"; value: Setup.render; options: [{ id: "light", label: "Light" }, { id: "gpu", label: "Graphics card" }]; }
+                }
+            }
+            if Setup.section == "play": Section {
+                title: "Playing";
+                Setting { label: "When a game starts"; note: "Closing gives the game all of your memory. Marquee comes back by itself when you're done."; Pick { act: "set-after"; value: Setup.after; options: [{ id: "close", label: "Close" }, { id: "minimize", label: "Minimize" }, { id: "stay", label: "Stay open" }]; } }
+                Setting { label: "Boost for every game"; note: Setup.boost; QuietButton { height: 34px; text: "Change"; clicked => { Do.act("boost", ""); } } }
+                Setting {
+                    label: "Quick launch shortcut"; note: Setup.catching ? "Press the keys you want. Escape cancels." : "Opens a search bar over anything on your desktop.";
+                    QuietButton { height: 34px; text: Setup.catching ? "Press keys now" : Setup.hotkey == "" ? "Not set" : Setup.hotkey; clicked => { Do.act("catch-hotkey", ""); } }
+                    if Setup.hotkey != "" && !Setup.catching: IconButton { size: 34px; bare: true; glyph: 15px; icon: Icons.of("x"); label: "Remove the shortcut"; clicked => { Do.act("clear-hotkey", ""); } }
+                }
+                Setting { label: "Icon next to the clock"; Toggle { on: Setup.tray; label: "Icon next to the clock"; toggled(v) => { Do.act("set-tray", v ? "1" : "0"); } } }
+                Setting { label: "Start with Windows"; note: "Only the small background helper, so the shortcut and play time always work. It uses about 2 MB."; Toggle { on: Setup.startup; label: "Start with Windows"; toggled(v) => { Do.act("set-startup", v ? "1" : "0"); } } }
+            }
+            if Setup.section == "saves": Section {
+                title: "Saves";
+                Setting { label: "Copy saves after every session"; note: "Keeps the last 20 copies of each game, plus any you pin."; Toggle { on: Setup.auto-saves; label: "Copy saves after every session"; toggled(v) => { Do.act("set-auto-saves", v ? "1" : "0"); } } }
+                Setting {
+                    label: "Share between PCs"; note: Setup.saves-folder == "" ? "Choose a folder that OneDrive, Dropbox, Syncthing or a network drive keeps in step. Your saves only ever go there." : Setup.saves-folder;
+                    if Setup.saves-folder != "": QuietButton { height: 34px; text: "Turn off"; clicked => { Do.act("saves-folder-off", ""); } }
+                    QuietButton { height: 34px; text: Setup.saves-folder == "" ? "Choose folder" : "Change"; clicked => { Do.act("saves-folder", ""); } }
+                }
+            }
+            if Setup.section == "phone": Section {
+                title: "Phone and controller"; text: "See your library on your phone and start games on this PC from the sofa. It works over your own Wi-Fi, with no account and no app.";
+                Setting { label: "Phone remote"; Toggle { on: Setup.remote; label: "Phone remote"; toggled(v) => { Do.act("set-remote", v ? "1" : "0"); } } }
+                if Setup.remote: HorizontalLayout {
+                    padding-top: 24px; padding-bottom: 24px; spacing: 28px; alignment: start;
+                    Rectangle { width: 208px; height: 208px; border-radius: 16px; background: white; Image { width: 176px; height: 176px; source: Setup.remote-code; image-rendering: pixelated; accessible-role: image; accessible-label: "Code to pair a phone"; } }
+                    VerticalLayout {
+                        width: 340px; alignment: center; spacing: 12px;
+                        T { text: "Scan this with your phone's camera."; font-size: 16px; font-weight: 600; wrap: word-wrap; }
+                        T { text: "The phone has to be on the same network. If Windows asks about the firewall, allow private networks."; color: Look.dim; wrap: word-wrap; }
+                        T { text: Setup.remote-url; color: Look.dim; font-size: 13px; wrap: char-wrap; }
+                        HorizontalLayout { alignment: start; QuietButton { height: 34px; text: "Unpair every phone"; clicked => { Do.act("remote-reset", ""); } } }
+                    }
+                }
+                Setting { label: "Couch mode"; note: "A full-screen view for a controller or a TV. F11 opens it from anywhere."; QuietButton { height: 34px; text: "Open"; clicked => { Do.act("couch", ""); } } }
+            }
+            if Setup.section == "privacy": Section {
+                title: "Privacy and data"; text: "Marquee has no account, no ads and no tracking. Your library lives in one folder on this PC.";
+                Setting { label: "Look up games online"; note: "Sends game names to Steam's public store to get descriptions and covers. Nothing about you is sent. Free games and prices come from Epic, GamerPower and Steam."; Toggle { on: Setup.online; label: "Look up games online"; toggled(v) => { Do.act("set-online", v ? "1" : "0"); } } }
+                Setting { label: "Your data"; note: Setup.data; QuietButton { height: 34px; text: "Open folder"; clicked => { Do.act("open-path", Setup.data); } } }
+                Setting { label: "Get all descriptions and covers again"; note: "Covers you chose yourself stay."; QuietButton { height: 34px; text: "Refresh"; clicked => { Do.act("refresh-all", ""); } } }
+            }
+            if Setup.section == "about": Section {
+                title: "Marquee"; text: "Version \{Shell.version}";
+                Setting { label: "Save locations and game names"; note: "From the Ludusavi manifest and PCGamingWiki, MIT licence."; }
+                Setting { label: "Descriptions, covers and prices"; note: "From Steam's public store. Marquee isn't connected to Valve or any other store."; }
+                Setting { label: "Giveaways"; note: "From Epic Games and GamerPower.com."; }
+                Setting { label: "Mona Sans and Phosphor icons"; note: "SIL Open Font License and MIT licence."; }
+                HorizontalLayout { padding-top: 28px; alignment: start; AboutSlint { width: 220px; height: 110px; } }
+            }
+        }
+    }
+}

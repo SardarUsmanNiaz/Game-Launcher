@@ -169,8 +169,24 @@ fn xml_plain(s: &str) -> String {
     s.trim().replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
 }
 
+/// Store games read from a list, one per line: store, id, name, folder, program.
+fn pretend(list: &Path) -> Vec<Detected> {
+    let t = std::fs::read_to_string(list).unwrap_or_default();
+    t.lines().filter_map(|l| {
+        let f = marquee_sys::tsv::parse(l);
+        let [store, id, name, dir, exe] = f.as_slice() else { return None };
+        let mut d = Detected::new(Source::parse(store)?, id, name, dir);
+        d.exe = Some(exe.into());
+        Some(d)
+    }).collect()
+}
+
 /// Ask every store. Each runs on its own thread; a slow or broken one can't hold up the rest.
 pub fn all_stores() -> Vec<Detected> {
+    // Demo and test libraries must never pick up the games that are really on this PC.
+    if let Some(list) = std::env::var_os("MARQUEE_PRETEND_STORES") {
+        return pretend(Path::new(&list));
+    }
     let jobs: Vec<(&str, fn() -> Vec<Detected>)> = vec![
         ("steam", steam::detect), ("epic", epic::detect), ("gog", gog::detect), ("ea", ea::detect), ("ubisoft", ubisoft::detect),
         ("xbox", xbox::detect), ("riot", riot::detect), ("battle.net", battlenet::detect), ("amazon", amazon::detect),

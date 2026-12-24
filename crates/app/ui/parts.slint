@@ -28,12 +28,14 @@ export component Title inherits Text {
 export component FocusRing inherits Rectangle {
     in property <bool> on;
     in property <length> radius: 12px;
-    x: -3px; y: -3px;
-    width: parent.width + 6px;
-    height: parent.height + 6px;
-    border-radius: root.radius + 3px;
-    border-width: root.on ? 2px : 0px;
-    border-color: Look.light;
+    if root.on: Rectangle {
+        x: -3px; y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: root.radius + 3px;
+        border-width: 2px;
+        border-color: Look.light;
+    }
 }
 
 // The one lit thing on the screen.
@@ -217,18 +219,18 @@ export component Field inherits Rectangle {
     border-width: input.has-focus ? 2px : 0px;
     border-color: Look.light;
     clip: true;
-    area := TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
+    area := TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
     if root.has-icon: Icon { source: root.icon; tint: Look.dim; size: 17px; x: 14px; y: (parent.height - self.height) / 2; }
     if input.text == "" && input.preedit-text == "": T {
         x: root.has-icon ? 40px : 16px; y: root.multiline ? 12px : 0;
-        height: root.multiline ? 20px : 100%; width: parent.width - self.x - 12px;
+        height: root.multiline ? 20px : parent.height; width: parent.width - self.x - 12px;
         text: root.placeholder; color: Look.faint; overflow: elide;
     }
     input := TextInput {
         x: root.has-icon ? 40px : 16px;
         y: root.multiline ? 12px : 0;
         width: parent.width - self.x - 16px;
-        height: root.multiline ? parent.height - 24px : 100%;
+        height: root.multiline ? parent.height - 24px : parent.height;
         single-line: !root.multiline;
         wrap: root.multiline ? word-wrap : no-wrap;
         color: Look.ink; font-family: Look.text-font; font-size: 14px;
@@ -250,26 +252,27 @@ export component ScrollThumb inherits Rectangle {
     in property <length> content;
     in property <length> at;
     callback jump(length);
-    x: parent.width - 12px;
-    width: 12px;
     visible: root.content > root.view + 1px;
     property <length> size: max(40px, root.height * (root.view / max(1px, root.content)));
     property <length> travel: root.height - root.size;
-    thumb := Rectangle {
-        x: 4px; width: touch.has-hover || touch.pressed ? 6px : 4px;
-        y: root.travel * clamp(root.at / max(1px, root.content - root.view), 0, 1);
-        height: root.size;
-        border-radius: 3px;
-        background: touch.has-hover || touch.pressed ? #ffffff70 : #ffffff30;
-        animate background, width { duration: Look.quick; }
-    }
-    touch := TouchArea {
-        moved => {
-            if (self.pressed) {
-                root.jump(clamp((self.mouse-y - root.size / 2) / max(1px, root.travel), 0, 1) * (root.content - root.view));
-            }
+    track := Rectangle {
+        x: root.width - 12px; width: 12px;
+        Rectangle {
+            x: 4px; width: touch.has-hover || touch.pressed ? 6px : 4px;
+            y: root.travel * clamp(root.at / max(1px, root.content - root.view), 0, 1);
+            height: root.size;
+            border-radius: 3px;
+            background: touch.has-hover || touch.pressed ? #ffffff70 : #ffffff30;
+            animate background, width { duration: Look.quick; }
         }
-        clicked => { root.jump(clamp((self.mouse-y - root.size / 2) / max(1px, root.travel), 0, 1) * (root.content - root.view)); }
+        touch := TouchArea {
+            moved => {
+                if (self.pressed) {
+                    root.jump(clamp((self.mouse-y - root.size / 2) / max(1px, root.travel), 0, 1) * (root.content - root.view));
+                }
+            }
+            clicked => { root.jump(clamp((self.mouse-y - root.size / 2) / max(1px, root.travel), 0, 1) * (root.content - root.view)); }
+        }
     }
 }
 

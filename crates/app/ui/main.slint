@@ -1,0 +1,143 @@
+import { Look } from "theme.slint";
+import { Icon, T, Title, IconButton, Field, FocusRing } from "parts.slint";
+import { Ask, Card, Choice, Column, Couch, Do, DriveInfo, Free, Icons, Lib, Lit, Menu, Offer, Page, Recap, Row, Saves, Setup, Shell, Store, Welcome } from "data.slint";
+import { LibraryPage } from "library.slint";
+import { GamePage } from "game.slint";
+import { StoragePage, SavesPage, RecapPage, FreePage, SettingsPage } from "pages.slint";
+import { MenuLayer, DialogLayer, ToastLayer, Curtain } from "overlays.slint";
+import { CouchPage } from "couch.slint";
+import { WelcomePage } from "welcome.slint";
+import { SummonWindow } from "summon.slint";
+
+export { Look, Ask, Card, Choice, Column, Couch, Do, DriveInfo, Free, Icons, Lib, Lit, Menu, Offer, Page, Recap, Row, Saves, Setup, Shell, Store, Welcome, SummonWindow }
+
+component Tab inherits Rectangle {
+    in property <string> text;
+    in property <string> page;
+    property <bool> on: Shell.page == root.page || (root.page == "library" && Shell.page == "game");
+    height: 36px; border-radius: 18px; horizontal-stretch: 0;
+    background: root.on ? Look.wash-strong : t.has-hover ? Look.wash : transparent;
+    animate background { duration: Look.quick; }
+    accessible-role: tab; accessible-label: root.text; accessible-action-default => { Do.act("go", root.page); }
+    keys := FocusScope { key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { Do.act("go", root.page); return accept; } reject } }
+    FocusRing { on: keys.has-focus; radius: 18px; }
+    HorizontalLayout { padding-left: 14px; padding-right: 14px; T { text: root.text; font-weight: root.on ? 600 : 500; color: root.on ? Look.ink : Look.dim; } }
+    t := TouchArea { mouse-cursor: pointer; clicked => { Do.act("go", root.page); } }
+}
+
+component WindowButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> close;
+    callback clicked;
+    width: 46px; height: 32px;
+    background: t.has-hover ? (root.close ? #c42b1c : Look.wash-strong) : transparent;
+    accessible-role: button; accessible-label: root.label; accessible-action-default => { root.clicked(); }
+    Icon { source: root.icon; size: 13px; tint: Shell.focused || t.has-hover ? Look.ink : Look.faint; }
+    t := TouchArea { clicked => { root.clicked(); } }
+}
+
+component TopBar inherits Rectangle {
+    in property <bool> solid;
+    public function find() { search.focus-in(); search.select-all(); }
+    public function finding() -> bool { search.has-focus }
+    height: 56px;
+    background: Look.floor.with-alpha(root.solid ? 1 : 0);
+    animate background { duration: Look.quick; }
+    WindowMoveArea { TouchArea { double-clicked => { Do.act("maximize", ""); } } }
+    HorizontalLayout {
+        padding-left: Look.gutter - 14px; spacing: 2px;
+        if Shell.page == "game": VerticalLayout { alignment: center; padding-right: 6px; IconButton { size: 36px; bare: true; icon: @image-url("icons/caret-left.svg"); label: "Back to the library"; clicked => { Do.act("back", ""); } } }
+        VerticalLayout { alignment: center; Tab { text: "Library"; page: "library"; } }
+        VerticalLayout { alignment: center; Tab { text: "Saves"; page: "saves"; } }
+        VerticalLayout { alignment: center; Tab { text: "Storage"; page: "storage"; } }
+        VerticalLayout { alignment: center; Tab { text: "Recap"; page: "recap"; } }
+        VerticalLayout { alignment: center; Tab { text: "Free games"; page: "free"; } }
+        Rectangle { horizontal-stretch: 1; min-width: 20px; }
+        VerticalLayout {
+            alignment: center;
+            search := Field {
+                width: 236px; height: 36px; placeholder: "Search"; label: "Search your games"; icon: Icons.of("search"); has-icon: true;
+                text <=> Lib.query;
+                edited(t) => { Do.act("search", t); }
+                accepted => { Do.act("search-enter", ""); }
+                key(e) => {
+                    if (e.text == Key.Escape) { Do.act("search-leave", ""); return accept; }
+                    if (e.text == Key.DownArrow) { Do.act("search-down", ""); return accept; }
+                    reject
+                }
+            }
+        }
+        Rectangle { width: 6px; }
+        VerticalLayout { alignment: center; IconButton { size: 36px; bare: true; icon: Icons.of("plus"); label: "Add a game"; clicked => { Do.act("add", ""); } } }
+        VerticalLayout { alignment: center; IconButton { size: 36px; bare: Shell.page != "settings"; icon: Icons.of("gear"); label: "Settings"; clicked => { Do.act("go", "settings"); } } }
+        Rectangle { width: 10px; }
+        VerticalLayout {
+            alignment: start;
+            HorizontalLayout {
+                WindowButton { icon: @image-url("icons/minus.svg"); label: "Minimize"; clicked => { Do.act("minimize", ""); } }
+                WindowButton { icon: Shell.maximized ? @image-url("icons/copy-simple.svg") : @image-url("icons/square.svg"); label: Shell.maximized ? "Restore" : "Maximize"; clicked => { Do.act("maximize", ""); } }
+                WindowButton { icon: @image-url("icons/x.svg"); label: "Close"; close: true; clicked => { Do.act("close", ""); } }
+            }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "Marquee";
+    icon: @image-url("../../../assets/marquee-256.png");
+    no-frame: true;
+    resize-border-width: Shell.maximized || Shell.page == "couch" ? 0px : 6px;
+    background: Look.floor;
+    preferred-width: 1440px; preferred-height: 880px; min-width: 980px; min-height: 620px;
+    default-font-family: Look.text-font;
+    default-font-size: 14px;
+    in property <length> list-full;
+
+    public function reveal(row: int) { library.reveal(row); }
+    public function to-top() { library.to-top(); }
+    public function find() { bar.find(); }
+    public function unfocus() { keys.focus(); }
+    pure public function typing() -> bool { !keys.has-focus }
+
+    forward-focus: keys;
+    keys := FocusScope {
+        // Shortcuts work wherever the focus is; plain keys only reach here when no field wants them.
+        capture-key-pressed(e) => {
+            if (Menu.open || Shell.page == "couch" || Setup.catching || e.modifiers.control || e.modifiers.alt || e.text == Key.F11 || e.text == Key.F5) {
+                return Do.key(e.text, e.modifiers.control, e.modifiers.shift, e.modifiers.alt) ? accept : reject;
+            }
+            reject
+        }
+        key-pressed(e) => { Do.key(e.text, e.modifiers.control, e.modifiers.shift, e.modifiers.alt) ? accept : reject }
+
+        // Clicking empty space gives the arrow keys back to the grid.
+        TouchArea { clicked => { keys.focus(); } }
+        library := LibraryPage { x: 0; y: 0; width: 100%; height: 100%; visible: Shell.page == "library"; }
+        if Shell.page == "game": GamePage { x: 0; y: 0; width: 100%; height: 100%; }
+        if Shell.page == "storage": StoragePage { x: 0; y: 0; width: 100%; height: 100%; }
+        if Shell.page == "saves": SavesPage { x: 0; y: 0; width: 100%; height: 100%; }
+        if Shell.page == "recap": RecapPage { x: 0; y: 0; width: 100%; height: 100%; }
+        if Shell.page == "free": FreePage { x: 0; y: 0; width: 100%; height: 100%; }
+        if Shell.page == "settings": SettingsPage { x: 0; y: 0; width: 100%; height: 100%; }
+        if Shell.page == "welcome": WelcomePage { x: 0; y: 0; width: 100%; height: 100%; }
+        if Shell.page == "couch": CouchPage { x: 0; y: 0; width: 100%; height: 100%; }
+        bar := TopBar {
+            x: 0; y: 0; width: 100%;
+            visible: Shell.page != "couch" && Shell.page != "welcome";
+            solid: (Shell.page == "library" && -Lib.scroll > 240px) || (Shell.page == "game" && -Page.scroll > 240px) || (Shell.page != "library" && Shell.page != "game");
+        }
+        if Shell.page == "welcome": Rectangle {
+            x: 0; y: 0; width: 100%; height: 44px;
+            WindowMoveArea { }
+            HorizontalLayout { alignment: end; VerticalLayout { alignment: start; HorizontalLayout {
+                WindowButton { icon: @image-url("icons/minus.svg"); label: "Minimize"; clicked => { Do.act("minimize", ""); } }
+                WindowButton { icon: @image-url("icons/x.svg"); label: "Close"; close: true; clicked => { Do.act("close", ""); } }
+            } } }
+        }
+        if Ask.kind != "": DialogLayer { list-full: root.list-full; }
+        MenuLayer { }
+        ToastLayer { }
+        Curtain { }
+    }
+}

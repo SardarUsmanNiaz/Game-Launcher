@@ -1,0 +1,251 @@
+// What Rust hands to the interface, and the few ways the interface talks back.
+
+export struct Card {
+    idx: int, id: int, name: string, note: string, art: image, ready: bool,
+    favorite: bool, running: bool, away: bool, new: bool,
+}
+export struct Choice { id: string, label: string, note: string, on: bool, icon: string, danger: bool, heading: bool, thumb: image }
+export struct Column { label: string, value: float, note: string, strong: bool }
+export struct Row {
+    id: string, name: string, note: string, value: string, share: float, thumb: image,
+    a: string, b: string, c: string, on: bool, warn: bool,
+}
+export struct Offer { id: string, title: string, store: string, about: string, note: string, price: string, was: string, off: string, art: image, wide: bool }
+export struct DriveInfo { name: string, note: string, games: float, other: float, free-text: string, games-text: string, tight: bool }
+
+export global Icons {
+    pure public function of(n: string) -> image {
+        n == "play" ? @image-url("icons/play-fill.svg") : n == "heart" ? @image-url("icons/heart.svg") : n == "heart-fill" ? @image-url("icons/heart-fill.svg") :
+        n == "folder" ? @image-url("icons/folder-open.svg") : n == "folder-plus" ? @image-url("icons/folder-plus.svg") : n == "trash" ? @image-url("icons/trash.svg") :
+        n == "pencil" ? @image-url("icons/pencil-simple.svg") : n == "image" ? @image-url("icons/image.svg") : n == "tag" ? @image-url("icons/tag.svg") :
+        n == "eye" ? @image-url("icons/eye.svg") : n == "eye-slash" ? @image-url("icons/eye-slash.svg") : n == "lightning" ? @image-url("icons/lightning.svg") :
+        n == "disk" ? @image-url("icons/floppy-disk.svg") : n == "drives" ? @image-url("icons/hard-drives.svg") : n == "check" ? @image-url("icons/check.svg") :
+        n == "info" ? @image-url("icons/info.svg") : n == "search" ? @image-url("icons/magnifying-glass.svg") : n == "store" ? @image-url("icons/storefront.svg") :
+        n == "back" ? @image-url("icons/arrow-counter-clockwise.svg") : n == "history" ? @image-url("icons/clock-counter-clockwise.svg") : n == "pin" ? @image-url("icons/push-pin.svg") :
+        n == "pin-fill" ? @image-url("icons/push-pin-fill.svg") : n == "move" ? @image-url("icons/arrows-left-right.svg") : n == "archive" ? @image-url("icons/archive.svg") :
+        n == "link" ? @image-url("icons/link-simple.svg") : n == "out" ? @image-url("icons/arrow-square-out.svg") : n == "plus" ? @image-url("icons/plus.svg") :
+        n == "phone" ? @image-url("icons/device-mobile.svg") : n == "pad" ? @image-url("icons/game-controller.svg") : n == "warning" ? @image-url("icons/warning.svg") :
+        n == "shuffle" ? @image-url("icons/shuffle.svg") : n == "x" ? @image-url("icons/x.svg") : n == "star" ? @image-url("icons/star.svg") : n == "gear" ? @image-url("icons/gear-six.svg") :
+        n == "globe" ? @image-url("icons/globe.svg") : n == "keyboard" ? @image-url("icons/keyboard.svg") : n == "gift" ? @image-url("icons/gift.svg") : n == "monitor" ? @image-url("icons/monitor.svg") :
+        n == "download" ? @image-url("icons/download-simple.svg") : n == "broom" ? @image-url("icons/broom.svg") : n == "power" ? @image-url("icons/power.svg") :
+        n == "list" ? @image-url("icons/list-bullets.svg") : n == "trophy" ? @image-url("icons/trophy.svg") : n == "copy" ? @image-url("icons/copy-simple.svg") : @image-url("icons/caret-right.svg")
+    }
+}
+
+// Every action goes through one door: a name and what it applies to.
+export global Do {
+    callback act(string, string);
+    callback key(string, bool, bool, bool) -> bool; // text, control, shift, alt
+}
+
+export global Shell {
+    in-out property <string> page: "library";
+    in property <bool> maximized;
+    in property <bool> focused: true;
+    in-out property <string> toast;
+    in property <string> toast-label;
+    in property <string> toast-act;
+    in property <bool> toast-bad;
+    in property <string> busy;       // what's going on in the background
+    in property <float> busy-share;  // 0..1, or below zero when unknown
+    in property <bool> pad;          // a controller is in use
+    in property <string> version;
+    // The lights go down when a game starts.
+    in property <bool> leaving;
+    in property <string> leaving-name;
+}
+
+export global Lib {
+    in property <[Card]> cards;
+    in property <int> total;
+    in property <int> all;
+    in property <int> cols: 6;
+    in property <length> cell-w: 180px;
+    in property <length> cell-h: 262px;
+    in property <length> cover-w: 160px;
+    in property <length> cover-h: 240px;
+    in property <length> margin: 18px;
+    in property <bool> captions;
+    in-out property <int> picked: -1;
+    in-out property <length> scroll;       // negative, like Flickable
+    in property <[Choice]> chips;
+    in property <string> sort: "Recently played";
+    in property <int> filters;             // how many are on
+    in-out property <string> query;
+    in property <string> empty-title;
+    in property <string> empty-text;
+    callback scrolled(length);
+    callback laid-out(length, length);     // width and height of the page
+}
+
+// The game the lights are on.
+export global Lit {
+    in property <int> id: -1;
+    in property <string> name;
+    in property <image> logo;
+    in property <bool> has-logo;
+    in property <length> logo-w;
+    in property <length> logo-h;
+    in property <string> line;
+    in property <string> play: "Play";
+    in property <bool> can-play: true;
+    in property <bool> favorite;
+    in property <image> hero-a;
+    in property <image> hero-b;
+    in property <bool> show-b;
+}
+
+export global Page {
+    in property <string> about;
+    in property <string> facts;
+    in property <string> genres;
+    in property <string> review;
+    in property <float> review-share;
+    in-out property <string> notes;
+    in property <string> status;
+    in property <int> rating;
+    in property <string> played;
+    in property <string> played-note;
+    in property <[Column]> weeks;
+    in property <[Row]> sessions;
+    in property <string> saves;
+    in property <bool> has-saves;
+    in property <string> place;
+    in property <string> size;
+    in property <string> size-note;
+    in property <string> starts;
+    in property <string> starts-note;
+    in property <string> boost;
+    in property <string> collections;
+    in property <string> source;
+    in property <bool> local;
+    in-out property <length> scroll;
+}
+
+export global Store {
+    in property <[DriveInfo]> drives;
+    in property <[Row]> advice;
+    in property <[Row]> games;
+    in property <string> view: "big";
+    in property <string> note;
+    in property <string> job;
+    in property <float> job-share;
+}
+
+export global Saves {
+    in property <[Row]> games;
+    in property <[Row]> copies;
+    in property <string> open;       // id of the chosen game
+    in property <string> open-name;
+    in property <string> folder;
+    in property <string> note;
+}
+
+export global Recap {
+    in property <[Choice]> years;
+    in property <bool> any;
+    in property <string> year;
+    in property <string> total;
+    in property <string> unit;
+    in property <string> line;
+    in property <[Column]> months;
+    in property <[Column]> hours;
+    in property <[Row]> games;
+    in property <[Row]> facts;
+    in property <image> card;
+    in property <bool> tall: true;
+}
+
+export global Free {
+    in property <[Offer]> now;
+    in property <[Offer]> next;
+    in property <[Offer]> wishes;
+    in property <string> note;
+    in property <bool> loading;
+}
+
+export global Setup {
+    in property <[Choice]> folders;
+    in property <[Choice]> ignored;
+    in property <string> theme: "tinted";
+    in property <string> size: "medium";
+    in property <bool> captions;
+    in property <bool> calm;
+    in property <string> render: "light";
+    in property <bool> render-changed;
+    in property <string> after: "close";
+    in property <string> hotkey;
+    in property <bool> catching;     // waiting for a new shortcut to be pressed
+    in property <bool> tray;
+    in property <bool> startup;
+    in property <bool> online;
+    in property <bool> auto-saves;
+    in property <string> saves-folder;
+    in property <bool> remote;
+    in property <string> remote-url;
+    in property <image> remote-code;
+    in property <string> boost;
+    in property <string> knowledge;
+    in property <string> data;
+    in property <string> section: "games";
+}
+
+// One dialog at a time.
+export global Ask {
+    in property <string> kind;       // empty when closed
+    in property <string> title;
+    in property <string> text;
+    in property <[Row]> facts;
+    in property <[Choice]> choices;
+    in property <string> label;      // a field is shown when it has a label
+    in property <string> hint;
+    in-out property <string> field;
+    in property <string> label2;
+    in property <string> hint2;
+    in-out property <string> field2;
+    in property <string> label3;
+    in property <string> hint3;
+    in-out property <string> field3;
+    in property <string> choices-label;
+    in property <bool> flag;
+    in property <string> flag-label;
+    in property <string> yes;
+    in property <string> no: "Cancel";
+    in property <string> other;
+    in property <bool> danger;
+    in property <bool> busy;
+    in property <image> art;
+    in property <string> big;
+    in property <string> big-note;
+    in property <bool> rate;
+    in property <int> stars;
+}
+
+export global Menu {
+    in property <[Choice]> items;
+    in property <bool> open;
+    in property <length> x;
+    in property <length> y;
+    in-out property <int> at: -1;
+    in property <string> target;
+}
+
+export global Welcome {
+    in property <string> stage: "look";   // look, choose
+    in property <string> note;
+    in property <int> found;
+    in property <[Choice]> folders;
+    in property <[Card]> cards;
+}
+
+export global Couch {
+    in property <[Card]> cards;
+    in property <int> total;
+    in-out property <int> picked;
+    in property <string> shelf;
+    in property <length> cover-w: 220px;
+    in property <length> cover-h: 330px;
+    in property <length> margin: 18px;
+    in property <string> clock;
+    in property <string> battery;
+}

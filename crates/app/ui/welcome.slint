@@ -1,0 +1,58 @@
+import { Look } from "theme.slint";
+import { Icon, T, Title, LitButton, QuietButton, Toggle, Scroll } from "parts.slint";
+import { Do, Icons, Lib, Welcome } from "data.slint";
+
+// First start. The games themselves are the greeting: covers arrive while the PC is searched.
+export component WelcomePage inherits Rectangle {
+    background: Look.floor;
+    property <length> w: 176px;
+    property <int> per-row: ceil(root.width / 194px) + 1;
+
+    Rectangle {
+        clip: true; opacity: Welcome.stage == "look" ? 0.9 : 0.35; animate opacity { duration: Look.slow; }
+        for c[i] in Welcome.cards: Image {
+            // Rows are staggered like posters on a theatre wall.
+            x: mod(i, root.per-row) * 194px - (mod(floor(i / root.per-row), 2) == 1 ? 97px : 0px) - 18px;
+            y: floor(i / root.per-row) * 282px - 60px;
+            width: self.source.width * 1phx; height: self.source.height * 1phx;
+            source: c.art;
+            property <float> shown: 0;
+            init => { self.shown = 1; }
+            opacity: self.shown;
+            animate shown { duration: Look.slow; easing: ease-out; }
+        }
+    }
+    Rectangle { background: @linear-gradient(90deg, Look.floor 0%, Look.floor.with-alpha(0.94) 38%, Look.floor.with-alpha(0.25) 100%); }
+    Rectangle { background: @linear-gradient(0deg, Look.floor 0%, transparent 40%); }
+
+    VerticalLayout {
+        x: 72px; width: min(root.width - 144px, 600px); y: 0; height: root.height; alignment: center; spacing: 18px;
+        if Welcome.stage == "look": VerticalLayout {
+            spacing: 18px;
+            Title { text: Welcome.found == 0 ? "Finding your games" : Welcome.found == 1 ? "1 game so far" : "\{Welcome.found} games so far"; font-size: 54px; wrap: word-wrap; }
+            T { text: Welcome.note; font-size: 16px; color: Look.dim; wrap: word-wrap; height: 46px; vertical-alignment: top; }
+        }
+        if Welcome.stage == "choose": VerticalLayout {
+            spacing: 18px;
+            Title { text: Welcome.found == 0 ? "Where are your games?" : Welcome.found == 1 ? "Found 1 game" : "Found \{Welcome.found} games"; font-size: 54px; wrap: word-wrap; }
+            T { text: Welcome.note; font-size: 16px; color: Look.dim; wrap: word-wrap; }
+            VerticalLayout {
+                for f in Welcome.folders: Rectangle {
+                    height: 60px;
+                    HorizontalLayout {
+                        spacing: 16px;
+                        VerticalLayout { alignment: center; Icon { source: Icons.of("folder"); size: 20px; } }
+                        VerticalLayout { alignment: center; horizontal-stretch: 1; T { text: f.label; font-weight: 600; font-size: 15px; overflow: elide; } T { text: f.note; color: Look.dim; font-size: 13px; } }
+                        VerticalLayout { alignment: center; Toggle { on: f.on; label: "Look in " + f.label; toggled => { Do.act("welcome-folder", f.id); } } }
+                    }
+                    Rectangle { y: parent.height - 1px; height: 1px; background: Look.line; }
+                }
+            }
+            HorizontalLayout {
+                padding-top: 14px; spacing: 10px; alignment: start;
+                LitButton { height: 52px; size: 17px; text: "Show my library"; clicked => { Do.act("welcome-done", ""); } }
+                QuietButton { height: 52px; text: "Add a folder"; icon: Icons.of("folder-plus"); has-icon: true; clicked => { Do.act("welcome-add", ""); } }
+            }
+        }
+    }
+}

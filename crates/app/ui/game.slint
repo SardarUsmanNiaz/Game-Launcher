@@ -1,0 +1,135 @@
+import { Look } from "theme.slint";
+import { Icon, T, Title, QuietButton, IconButton, Scroll, Field, Separator, Bar } from "parts.slint";
+import { Do, Icons, Lit, Page, Shell } from "data.slint";
+import { Hero, Marquee } from "library.slint";
+import { Columns } from "charts.slint";
+
+// A heading with its content and, on the right, the one thing you can do about it.
+component Part inherits VerticalLayout {
+    in property <string> heading;
+    in property <string> button;
+    in property <string> act;
+    in property <string> icon;
+    spacing: 12px;
+    alignment: start;
+    HorizontalLayout {
+        height: 34px; spacing: 12px;
+        T { text: root.heading; font-size: 17px; font-weight: 600; horizontal-stretch: 1; overflow: elide; }
+        if root.button != "": QuietButton { height: 34px; text: root.button; clicked => { Do.act(root.act, "\{Lit.id}"); } }
+    }
+    @children
+}
+
+component Stars inherits HorizontalLayout {
+    in property <int> value;
+    spacing: 2px; alignment: start;
+    for i in 5: Rectangle {
+        width: 28px; height: 28px;
+        accessible-role: button; accessible-label: "\{i + 1} of 5 stars";
+        accessible-action-default => { Do.act("rate", "\{Lit.id} \{i + 1}"); }
+        Icon { source: i < root.value || (t.has-hover) ? @image-url("icons/star-fill.svg") : @image-url("icons/star.svg"); tint: i < root.value ? Look.light : Look.faint; size: 20px; }
+        t := TouchArea { mouse-cursor: pointer; clicked => { Do.act("rate", "\{Lit.id} \{root.value == i + 1 ? 0 : i + 1}"); } }
+    }
+}
+
+export component GamePage inherits Rectangle {
+    in property <length> top: 56px;
+    property <length> hero-h: clamp(root.height * 0.56, 360px, 600px);
+    property <bool> narrow: root.width < 1060px;
+    property <length> side-w: root.narrow ? root.width - 2 * Look.gutter : 390px;
+    property <length> main-w: root.narrow ? root.width - 2 * Look.gutter : min(760px, root.width - 2 * Look.gutter - root.side-w - 72px);
+
+    Scroll {
+        at <=> Page.scroll;
+        content-height: root.hero-h + 24px + (root.narrow ? main.preferred-height + side.preferred-height + 48px : max(main.preferred-height, side.preferred-height)) + 64px;
+        Hero { x: 0; y: 0; width: root.width; height: root.hero-h + 20px; }
+        Marquee { on-page: true; x: Look.gutter; width: min(root.width - 2 * Look.gutter, 720px); y: root.top; height: root.hero-h - root.top - 12px; }
+
+        main := VerticalLayout {
+            x: Look.gutter; y: root.hero-h + 24px; width: root.main-w; height: self.preferred-height;
+            spacing: 36px; alignment: start;
+            VerticalLayout {
+                spacing: 14px; alignment: start;
+                if Page.genres != "": T { text: Page.genres; font-weight: 600; wrap: word-wrap; }
+                if Page.about != "": T { text: Page.about; font-size: 15.5px; wrap: word-wrap; }
+                if Page.about == "": HorizontalLayout {
+                    alignment: start; spacing: 12px;
+                    T { text: "No description yet."; color: Look.dim; }
+                    QuietButton { height: 34px; text: "Find this game"; clicked => { Do.act("match", "\{Lit.id}"); } }
+                }
+                if Page.facts != "": T { text: Page.facts; color: Look.dim; wrap: word-wrap; }
+                if Page.review != "": HorizontalLayout {
+                    spacing: 12px; alignment: start;
+                    VerticalLayout { alignment: center; Bar { width: 120px; value: Page.review-share; } }
+                    T { text: Page.review; color: Look.dim; }
+                }
+            }
+            Part {
+                heading: "Your notes";
+                Field {
+                    multiline: true; height: 104px; text <=> Page.notes; placeholder: "Where you left off, builds to try, codes to remember"; label: "Your notes";
+                    edited(t) => { Do.act("notes", t); }
+                }
+            }
+            if Page.sessions.length > 0: Part {
+                heading: "Recent sessions";
+                VerticalLayout {
+                    spacing: 0;
+                    for s in Page.sessions: Rectangle {
+                        height: s.note != "" ? 62px : 44px;
+                        T { x: 0; y: 0; height: 44px; width: 60%; text: s.name; }
+                        T { x: parent.width - self.preferred-width; y: 0; height: 44px; text: s.value; color: Look.dim; }
+                        if s.note != "": T { x: 0; y: 34px; height: 20px; width: 100%; text: s.note; color: Look.dim; font-size: 13px; overflow: elide; }
+                        Rectangle { y: parent.height - 1px; height: 1px; background: Look.line; }
+                    }
+                }
+            }
+        }
+
+        side := VerticalLayout {
+            x: root.narrow ? Look.gutter : root.width - Look.gutter - root.side-w;
+            y: root.narrow ? main.y + main.preferred-height + 48px : root.hero-h + 16px;
+            width: root.side-w; height: self.preferred-height; spacing: 34px; alignment: start;
+            Part {
+                heading: "Time played";
+                HorizontalLayout {
+                    spacing: 14px; alignment: start;
+                    Title { text: Page.played; font-size: 34px; }
+                }
+                T { text: Page.played-note; color: Look.dim; wrap: word-wrap; }
+                if Page.weeks.length > 0: Columns { height: 150px; data: Page.weeks; every: 4; name: "Hours played in each of the last 12 weeks"; }
+            }
+            Part {
+                heading: "Your rating";
+                HorizontalLayout {
+                    spacing: 16px; alignment: space-between;
+                    Stars { value: Page.rating; }
+                    state := QuietButton { height: 34px; text: Page.status; clicked => { Do.act("status-menu", "\{Lit.id} \{state.absolute-position.x / 1px} \{(state.absolute-position.y + 42px) / 1px}"); } }
+                }
+            }
+            Part {
+                heading: "Saves"; button: Page.has-saves ? "Go back in time" : ""; act: "game-saves";
+                T { text: Page.saves; color: Look.dim; wrap: word-wrap; }
+            }
+            Part {
+                heading: "Boost"; button: "Change"; act: "boost";
+                T { text: Page.boost; color: Look.dim; wrap: word-wrap; }
+            }
+            Part {
+                heading: "On your PC"; button: "Open folder"; act: "folder";
+                T { text: Page.size; font-weight: 600; }
+                if Page.size-note != "": T { text: Page.size-note; color: Look.dim; wrap: word-wrap; }
+                T { text: Page.place; color: Look.dim; wrap: char-wrap; font-size: 13px; }
+            }
+            Part {
+                heading: "How it starts"; button: "Change"; act: "edit";
+                T { text: Page.starts; wrap: char-wrap; }
+                if Page.starts-note != "": T { text: Page.starts-note; color: Look.dim; wrap: word-wrap; }
+            }
+            Part {
+                heading: "Collections"; button: "Choose"; act: "collections";
+                T { text: Page.collections; color: Look.dim; wrap: word-wrap; }
+            }
+        }
+    }
+}

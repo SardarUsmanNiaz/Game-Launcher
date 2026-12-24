@@ -117,6 +117,34 @@ pub fn play_times(steam: &Path) -> HashMap<u32, (i64, i64)> {
         .collect()
 }
 
+/// A program the player added to Steam by hand.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shortcut {
+    pub name: String,
+    pub exe: PathBuf,
+    pub args: String,
+}
+
+/// Everyone's own shortcuts whose program still exists.
+pub fn shortcuts(steam: &Path) -> Vec<Shortcut> {
+    let mut out: Vec<Shortcut> = Vec::new();
+    for e in std::fs::read_dir(steam.join("userdata")).into_iter().flatten().flatten() {
+        let Ok(b) = std::fs::read(e.path().join("config/shortcuts.vdf")) else { continue };
+        let m = vdf::parse_binary(&b);
+        let Some(all) = m.map("shortcuts") else { continue };
+        for (_, s) in all.maps() {
+            let (Some(name), Some(exe)) = (s.text("appname"), s.text("exe")) else { continue };
+            // Steam keeps the path in quotes, sometimes with arguments behind it.
+            let exe = PathBuf::from(exe.trim().trim_start_matches('"').split('"').next().unwrap_or_default());
+            let new = Shortcut { name: name.into(), exe, args: s.text("launchoptions").unwrap_or_default().into() };
+            if new.exe.is_file() && !out.iter().any(|o| super::same_dir(&o.exe, &new.exe)) {
+                out.push(new);
+            }
+        }
+    }
+    out
+}
+
 /// Art Steam already downloaded, so covers can show before any network request.
 pub fn cached_art(steam: &Path, appid: u32, file: &str) -> Option<PathBuf> {
     let dir = steam.join("appcache/librarycache").join(appid.to_string());
@@ -140,6 +168,22 @@ mod tests {
         std::fs::write(a.join(format!("appmanifest_{id}.acf")), format!(
             "\"AppState\"\n{{\n\t\"appid\"\t\"{id}\"\n\t\"name\"\t\"{name}\"\n\t\"StateFlags\"\t\"{flags}\"\n\t\"installdir\"\t\"{name}\"\n\t\"SizeOnDisk\"\t\"1000\"\n\t\"LastPlayed\"\t\"50\"\n}}"
         )).unwrap();
+    }
+
+    #[test]
+    fn own_shortcuts_are_read() {
+        let t = tempfile::tempdir().unwrap();
+        let exe = t.path().join("Game.exe");
+        std::fs::write(&exe, b"x").unwrap();
+        let mut b = b"\0shortcuts\0".to_vec();
+        for (i, (n, p)) in [("My Game", exe.to_str().unwrap()), ("Gone", r"C:\nowhere\gone.exe")].iter().enumerate() {
+            b.extend(format!("\0{i}\0\x01AppName\0{n}\0\x01Exe\0\"{p}\"\0\x01LaunchOptions\0-windowed\0\x08").into_bytes());
+        }
+        b.extend([8, 8]);
+        let d = t.path().join("userdata/1/config");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("shortcuts.vdf"), b).unwrap();
+        assert_eq!(shortcuts(t.path()), [Shortcut { name: "My Game".into(), exe, args: "-windowed".into() }]);
     }
 
     #[test]

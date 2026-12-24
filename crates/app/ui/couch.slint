@@ -1,0 +1,66 @@
+import { Look } from "theme.slint";
+import { Icon, T, Title } from "parts.slint";
+import { Card, Couch, Do, Icons, Lib, Lit, Shell } from "data.slint";
+import { Hero } from "library.slint";
+
+component Hint inherits HorizontalLayout {
+    in property <string> button;
+    in property <string> key;
+    in property <string> text;
+    spacing: 9px;
+    Rectangle {
+        width: Shell.pad ? 28px : k.preferred-width + 18px; height: 28px; border-radius: Shell.pad ? 14px : 8px; background: Look.ink;
+        k := T { width: 100%; height: 100%; horizontal-alignment: center; text: Shell.pad ? root.button : root.key; color: #17181c; font-weight: 600; font-size: 14px; }
+    }
+    T { text: root.text; font-size: 17px; }
+}
+
+// Everything readable from across the room, driven by a controller.
+export component CouchPage inherits Rectangle {
+    property <length> step: Couch.cover-w + 24px;
+    property <length> edge: 72px;
+    property <length> shelf-y: root.height - Couch.cover-h - 112px;
+    background: Look.floor;
+    Hero { x: 0; y: 0; width: 100%; height: 100%; }
+    Rectangle { background: @linear-gradient(180deg, transparent 45%, Look.floor 96%); }
+
+    HorizontalLayout {
+        x: root.edge; y: 44px; width: root.width - 2 * root.edge; height: 40px; spacing: 28px;
+        T { text: Couch.shelf; font-size: 24px; font-weight: 600; }
+        T { text: Couch.total == 0 ? "" : "\{Couch.picked + 1} of \{Couch.total}"; font-size: 18px; color: Look.dim; horizontal-stretch: 1; }
+        if Couch.battery != "": T { text: Couch.battery; font-size: 18px; color: Look.dim; }
+        T { text: Couch.clock; font-size: 24px; font-weight: 600; }
+    }
+    VerticalLayout {
+        x: root.edge; width: min(root.width - 2 * root.edge, 900px); y: 110px; height: root.shelf-y - 110px - 34px; alignment: end; spacing: 18px;
+        if Lit.has-logo: HorizontalLayout { alignment: start; Image { width: Lit.logo-w * 1.15; height: Lit.logo-h * 1.15; source: Lit.logo; } }
+        if !Lit.has-logo && Couch.total > 0: Title { text: Lit.name; font-size: 60px; wrap: word-wrap; }
+        T { text: Lit.line; font-size: 21px; color: Look.dim; overflow: elide; }
+    }
+    if Couch.total == 0: Title { x: root.edge; y: root.height / 2; text: "Nothing on this shelf yet"; font-size: 38px; }
+
+    strip := Rectangle {
+        property <length> pan: Couch.picked * root.step;
+        animate pan { duration: Look.mid; easing: ease-out; }
+        x: 0; y: root.shelf-y; width: root.width; height: Couch.cover-h + 24px;
+        for c in Couch.cards: poster := Rectangle {
+            visible: c.idx >= 0;
+            property <bool> lit: c.idx == Couch.picked;
+            x: round((root.edge + c.idx * root.step - strip.pan) / 1phx) * 1phx; y: self.lit ? 0px : 12px;
+            animate y { duration: Look.quick; easing: ease-out; }
+            width: Couch.cover-w; height: Couch.cover-h;
+            if !c.ready: Rectangle { border-radius: 9px; background: Look.wash-strong; }
+            if c.ready: Image { x: -Couch.margin; y: -Couch.margin; width: self.source.width * 1phx; height: self.source.height * 1phx; source: c.art; opacity: c.away ? 0.4 : 1; }
+            if poster.lit: Rectangle { x: -5px; y: -5px; width: parent.width + 10px; height: parent.height + 10px; border-radius: 14px; border-width: 4px; border-color: Look.light; }
+            TouchArea { clicked => { Do.act(c.idx == Couch.picked ? "couch-play" : "couch-pick", "\{c.idx}"); } }
+        }
+    }
+    HorizontalLayout {
+        x: root.edge; y: root.height - 60px; height: 32px; spacing: 34px; alignment: start;
+        Hint { button: "A"; key: "Enter"; text: Lit.play; }
+        Hint { button: "Y"; key: "F"; text: Lit.favorite ? "Remove favorite" : "Favorite"; }
+        Hint { button: "X"; key: "R"; text: "Surprise me"; }
+        Hint { button: "R1"; key: "Tab"; text: "Next shelf"; }
+        Hint { button: "B"; key: "Esc"; text: "Leave"; }
+    }
+}

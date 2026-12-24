@@ -78,6 +78,8 @@ pub struct Game {
     pub accent: u32,
     pub boost: String,
     pub save_paths: Vec<String>,
+    /// Bytes that compressing keeps free.
+    pub saved: i64,
 }
 
 impl Game {
@@ -161,10 +163,12 @@ CREATE INDEX snapshot_game ON snapshot(game, taken);
 CREATE TABLE wish(appid INTEGER PRIMARY KEY, name TEXT NOT NULL, added INTEGER NOT NULL, price INTEGER NOT NULL DEFAULT 0,
   full_price INTEGER NOT NULL DEFAULT 0, discount INTEGER NOT NULL DEFAULT 0, price_text TEXT NOT NULL DEFAULT '', full_text TEXT NOT NULL DEFAULT '',
   ends INTEGER NOT NULL DEFAULT 0, checked INTEGER NOT NULL DEFAULT 0);
+", "
+ALTER TABLE game ADD COLUMN saved INTEGER NOT NULL DEFAULT 0;
 "];
 
 const COLUMNS: &str = "id,key,source,source_id,name,dir,exe,args,cwd,admin,launch,presence,size,added,last_played,store_playtime+own_playtime,\
-favorite,hidden,status,rating,notes,steam_appid,knowledge,description,developer,publisher,released,genres,review,review_count,controller,meta_at,art,accent,boost,save_paths";
+favorite,hidden,status,rating,notes,steam_appid,knowledge,description,developer,publisher,released,genres,review,review_count,controller,meta_at,art,accent,boost,save_paths,saved";
 
 fn game(r: &Row) -> Result<Game> {
     let text = |i: usize| r.get::<_, String>(i);
@@ -177,7 +181,7 @@ fn game(r: &Row) -> Result<Game> {
         status: Status::from(r.get(18)?), rating: r.get(19)?, notes: text(20)?, steam_appid: r.get(21)?, knowledge: r.get(22)?,
         description: text(23)?, developer: text(24)?, publisher: text(25)?, released: r.get(26)?, genres: list(27, '\n')?,
         review: r.get(28)?, review_count: r.get(29)?, controller: r.get(30)?, meta_at: r.get(31)?, art: r.get(32)?, accent: r.get(33)?,
-        boost: text(34)?, save_paths: list(35, '\n')?,
+        boost: text(34)?, save_paths: list(35, '\n')?, saved: r.get(36)?,
     })
 }
 

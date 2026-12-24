@@ -134,9 +134,20 @@ pub fn until(t: i64, now: i64) -> String {
     }
 }
 
+/// `1234567` as `1,234,567`
+pub fn count(n: i64) -> String {
+    let s = n.to_string();
+    s.char_indices().flat_map(|(i, c)| ((i > 0 && c != '-' && (s.len() - i) % 3 == 0).then_some(',')).into_iter().chain([c])).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_numbers_get_commas() {
+        assert_eq!((count(7), count(1234), count(1234567)), ("7".into(), "1,234".into(), "1,234,567".into()));
+    }
 
     #[test]
     fn calendars_round_trip() {

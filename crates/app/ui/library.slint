@@ -1,0 +1,226 @@
+import { Look } from "theme.slint";
+import { Icon, T, Title, LitButton, QuietButton, IconButton, Chip, ScrollThumb, FocusRing } from "parts.slint";
+import { Card, Choice, Do, Icons, Lib, Lit, Shell } from "data.slint";
+
+// The lit panel's picture, fading from one game to the next.
+export component Hero inherits Rectangle {
+    clip: true;
+    Image { x: 0; y: 0; width: 100%; height: 100%; source: Lit.hero-a; image-fit: cover; }
+    Image {
+        x: 0; y: 0; width: 100%; height: 100%; source: Lit.hero-b; image-fit: cover;
+        opacity: Lit.show-b ? 1 : 0;
+        animate opacity { duration: Look.slow; easing: ease-in-out; }
+    }
+}
+
+// Logo or name, one line about it, and the button that matters.
+export component Marquee inherits VerticalLayout {
+    in property <bool> on-page: false;
+    alignment: end;
+    spacing: 0;
+    if Lit.has-logo: HorizontalLayout {
+        alignment: start;
+        Image { width: Lit.logo-w; height: Lit.logo-h; source: Lit.logo; accessible-role: image; accessible-label: Lit.name; }
+    }
+    if !Lit.has-logo: HorizontalLayout {
+        Title { text: Lit.name; font-size: 46px; overflow: elide; wrap: word-wrap; max-height: 120px; accessible-role: text; }
+    }
+    Rectangle { height: 18px; }
+    HorizontalLayout { T { text: Lit.line; font-size: 15px; color: Look.dim; overflow: elide; } }
+    Rectangle { height: 20px; }
+    HorizontalLayout {
+        alignment: start; spacing: 10px;
+        LitButton {
+            text: Lit.play; icon: Icons.of("play"); has-icon: true; size: 17px; height: 50px; enabled: Lit.can-play;
+            clicked => { Do.act("play", "\{Lit.id}"); }
+        }
+        if !root.on-page: QuietButton { height: 50px; text: "Details"; clicked => { Do.act("open", "\{Lit.id}"); } }
+        IconButton {
+            size: 50px; glyph: 21px; icon: Icons.of(Lit.favorite ? "heart-fill" : "heart"); tint: Lit.favorite ? Look.light : Look.ink;
+            label: Lit.favorite ? "Remove from favorites" : "Add to favorites";
+            clicked => { Do.act("favorite", "\{Lit.id}"); }
+        }
+        more := IconButton {
+            size: 50px; glyph: 23px; icon: @image-url("icons/dots-three.svg"); label: "More actions";
+            clicked => { Do.act("menu-at", "\{Lit.id} \{more.absolute-position.x / 1px} \{(more.absolute-position.y + more.height + 8px) / 1px}"); }
+        }
+    }
+}
+
+component Poster inherits Rectangle {
+    in property <Card> card;
+    property <bool> lit: Lib.picked == root.card.idx;
+    // Snapped to whole screen pixels, so the prepared picture is copied and never rescaled.
+    x: round((Look.gutter + mod(root.card.idx, Lib.cols) * Lib.cell-w) / 1phx) * 1phx;
+    y: round(floor(root.card.idx / Lib.cols) * Lib.cell-h / 1phx) * 1phx;
+    width: Lib.cover-w;
+    height: Lib.cover-h;
+    visible: root.card.idx >= 0;
+    accessible-role: list-item;
+    accessible-label: root.card.name + (root.card.note != "" ? ", " + root.card.note : "");
+    accessible-item-index: root.card.idx;
+    accessible-item-selected: root.lit;
+    accessible-action-default => { Do.act("pick", "\{root.card.idx}"); }
+
+    Rectangle {
+        x: 0; y: area.has-hover ? -4phx : 0phx; width: 100%; height: 100%;
+        animate y { duration: Look.quick; easing: ease-out; }
+        if !root.card.ready: Rectangle { border-radius: 9px; background: Look.wash; }
+        if root.card.ready: Image {
+            x: -Lib.margin; y: -Lib.margin;
+            width: self.source.width * 1phx; height: self.source.height * 1phx;
+            source: root.card.art;
+            opacity: root.card.away ? 0.4 : 1;
+        }
+        if root.lit: Rectangle {
+            x: -4px; y: -4px; width: parent.width + 8px; height: parent.height + 8px;
+            border-width: 3px; border-color: Look.light; border-radius: 13px;
+        }
+        if root.card.favorite && !area.has-hover: Rectangle {
+            x: parent.width - 34px; y: 8px; width: 26px; height: 26px; border-radius: 13px; background: #000000a0;
+            Icon { source: Icons.of("heart-fill"); size: 14px; tint: #fff; x: 6px; y: 6.5px; }
+        }
+        if root.card.running || root.card.new: Rectangle {
+            x: 8px; y: 8px; height: 24px; width: badge.preferred-width + 18px; border-radius: 12px; background: Look.light;
+            badge := T { x: 9px; height: 100%; text: root.card.running ? "Playing now" : "New"; font-size: 12px; font-weight: 600; color: Look.on-light; }
+        }
+    }
+    area := TouchArea {
+        clicked => { Do.act("pick", "\{root.card.idx}"); }
+        double-clicked => { Do.act("play", "\{root.card.id}"); }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) {
+                Do.act("pick", "\{root.card.idx}");
+                Do.act("menu-at", "\{root.card.id} \{(self.absolute-position.x + self.mouse-x) / 1px} \{(self.absolute-position.y + self.mouse-y) / 1px}");
+            }
+        }
+    }
+    if area.has-hover || go.has-hover: Rectangle {
+        x: parent.width - 54px; y: parent.height - 58px; width: 44px; height: 44px; border-radius: 22px;
+        background: go.has-hover ? Look.light.brighter(0.1) : Look.light;
+        Icon { source: Icons.of("play"); tint: Look.on-light; size: 18px; x: 14px; y: 13px; }
+    }
+    go := TouchArea {
+        x: parent.width - 54px; y: parent.height - 58px; width: 44px; height: 44px;
+        enabled: area.has-hover || self.has-hover;
+        mouse-cursor: pointer;
+        clicked => { Do.act("play", "\{root.card.id}"); }
+    }
+    if Lib.captions: T {
+        y: parent.height + 9px; x: 0; width: parent.width; height: 18px; text: root.card.name; font-size: 13px; font-weight: 500; overflow: elide;
+    }
+    if Lib.captions: T {
+        y: parent.height + 27px; x: 0; width: parent.width; height: 17px; text: root.card.note; font-size: 12px; color: Look.faint; overflow: elide;
+    }
+}
+
+export component LibraryPage inherits Rectangle {
+    in property <length> top: 56px;
+    property <bool> searching: Lib.query != "";
+    property <length> hero-h: root.searching || Lib.all == 0 ? root.top + 20px : clamp(root.height * 0.52, 340px, 560px);
+    property <length> bar-h: 66px;
+    property <length> content-h: root.hero-h + root.bar-h + max(ceil(Lib.total / Lib.cols) * Lib.cell-h + 40px, 200px);
+    property <bool> pinned: -flick.content-y > root.hero-h - root.top - 70px && !root.searching && Lib.all > 0;
+    out property <length> grid-top: root.hero-h + root.bar-h;
+    changed width => { Lib.laid-out(self.width, self.height); }
+    changed height => { Lib.laid-out(self.width, self.height); }
+
+    public function reveal(row: int) {
+        // Bring a row into view with a little of its neighbours showing.
+        flick.content-y = clamp(flick.content-y,
+            -(root.grid-top + (row + 1) * Lib.cell-h + 24px - root.height),
+            -(max(0px, root.grid-top + row * Lib.cell-h - (root.top + 78px))));
+        if (row == 0) { flick.content-y = min(0px, max(flick.content-y, root.grid-top + Lib.cell-h + 24px > root.height ? -(root.grid-top + Lib.cell-h + 24px - root.height) : 0px)); }
+    }
+    public function to-top() { flick.content-y = 0; }
+    changed grid-top => { Lib.scrolled(-flick.content-y - root.grid-top); }
+
+    flick := Flickable {
+        content-width: self.width;
+        content-height: root.content-h;
+        mouse-drag-pan-enabled: false;
+        changed content-y => { Lib.scroll = self.content-y; Lib.scrolled(-self.content-y - root.grid-top); }
+
+        if !root.searching && Lib.all > 0: Hero { x: 0; y: 0; width: root.width; height: root.hero-h + 40px; }
+        if !root.searching && Lib.all > 0: Marquee {
+            x: Look.gutter; width: min(root.width - 2 * Look.gutter, 640px);
+            y: root.top; height: root.hero-h - root.top - 18px;
+        }
+
+        // Filters on the left, order on the right.
+        HorizontalLayout {
+            x: Look.gutter - 6px; width: root.width - 2 * Look.gutter + 6px; y: root.hero-h; height: root.bar-h;
+            padding-top: 16px; padding-bottom: 16px; spacing: 4px;
+            Rectangle {
+                clip: true; horizontal-stretch: 1; min-width: 100px;
+                if root.searching: HorizontalLayout {
+                    padding-left: 6px; spacing: 10px;
+                    if Lib.total > 0: T { text: Lib.total == 1 ? "1 game" : "\{Lib.total} games"; font-weight: 600; horizontal-stretch: 0; }
+                    if Lib.total > 0: T { text: "Enter plays " + Lit.name; color: Look.dim; horizontal-stretch: 1; overflow: elide; }
+                }
+                chips := HorizontalLayout {
+                    visible: !root.searching;
+                    x: min(0px, max(parent.width - self.preferred-width, chip-pan.offset)); width: self.preferred-width; spacing: 4px; alignment: start;
+                    for c in Lib.chips: Chip { text: c.label; count: c.note; on: c.on; clicked => { Do.act("chip", c.id); } }
+                }
+                chip-pan := TouchArea {
+                    property <length> offset: 0px;
+                    // Only the wheel; clicks go through to the chips.
+                    enabled: chips.preferred-width > parent.width;
+                    height: 0px;
+                    scroll-event(e) => {
+                        self.offset = clamp(self.offset + e.delta-x + e.delta-y, min(0px, parent.width - chips.preferred-width), 0px);
+                        accept
+                    }
+                }
+            }
+            filter := QuietButton {
+                visible: !root.searching; height: 34px; bare: true; text: Lib.filters > 0 ? "Filters (\{Lib.filters})" : "Filters"; icon: @image-url("icons/funnel.svg"); has-icon: true;
+                clicked => { Do.act("filters", "\{filter.absolute-position.x / 1px} \{(filter.absolute-position.y + 42px) / 1px}"); }
+            }
+            order := QuietButton {
+                visible: !root.searching; height: 34px; bare: true; text: Lib.sort; icon: @image-url("icons/sort-ascending.svg"); has-icon: true;
+                clicked => { Do.act("sorts", "\{order.absolute-position.x / 1px} \{(order.absolute-position.y + 42px) / 1px}"); }
+            }
+        }
+
+        Rectangle {
+            x: 0; y: root.grid-top; width: root.width; height: root.content-h - root.grid-top;
+            accessible-role: list; accessible-label: "Games"; accessible-item-count: Lib.total;
+            for c in Lib.cards: Poster { card: c; }
+        }
+
+        if Lib.total == 0: VerticalLayout {
+            x: Look.gutter; y: root.grid-top + 20px; width: min(root.width - 2 * Look.gutter, 560px); height: self.preferred-height; spacing: 10px;
+            Title { text: Lib.empty-title; font-size: 24px; wrap: word-wrap; }
+            T { text: Lib.empty-text; color: Look.dim; wrap: word-wrap; font-size: 15px; }
+            HorizontalLayout {
+                alignment: start; spacing: 10px; padding-top: 12px;
+                LitButton { text: "Add a game"; clicked => { Do.act("add", ""); } }
+                if Lib.all > 0: QuietButton { height: 44px; text: "Show all games"; clicked => { Do.act("clear", ""); } }
+            }
+        }
+    }
+
+    // Once the panel has scrolled away, its essentials stay within reach.
+    Rectangle {
+        y: root.pinned ? root.top : root.top - 12px; width: 100%; height: 62px;
+        background: Look.floor;
+        opacity: root.pinned ? 1 : 0; visible: self.opacity > 0.01;
+        animate opacity, y { duration: Look.quick; easing: ease-out; }
+        TouchArea { }
+        HorizontalLayout {
+            padding-left: Look.gutter; padding-right: Look.gutter; padding-top: 9px; padding-bottom: 9px; spacing: 14px;
+            Title { text: Lit.name; font-size: 19px; overflow: elide; horizontal-stretch: 0; }
+            T { text: Lit.line; color: Look.dim; overflow: elide; horizontal-stretch: 1; }
+            LitButton { height: 42px; text: Lit.play; icon: Icons.of("play"); has-icon: true; enabled: Lit.can-play; clicked => { Do.act("play", "\{Lit.id}"); } }
+        }
+        Rectangle { y: parent.height - 1px; height: 1px; background: Look.line; }
+    }
+
+    ScrollThumb {
+        y: root.top; height: root.height - root.top;
+        view: root.height; content: root.content-h; at: -flick.content-y;
+        jump(to) => { flick.content-y = -to; }
+    }
+}

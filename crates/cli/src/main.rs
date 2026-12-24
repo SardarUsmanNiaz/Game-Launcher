@@ -1,7 +1,8 @@
 //! `marquee-cli`: the core without a window.
 
+mod demo;
+
 use marquee_core::{db::Db, detect, knowledge, library, scan};
-use marquee_sys::paths;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -13,7 +14,10 @@ fn main() {
         ["scan"] => scan_all(),
         ["inspect", dir] => inspect(Path::new(dir)),
         ["list"] => list(),
+        ["demo", folder] => demo::make(Path::new(folder)),
+        ["demo-grow", n] => demo::grow(n.parse().unwrap_or(2000)),
         ["fetch"] => fetch(),
+        ["title-cover", name, out] => marquee_core::draw::title_cover(name, marquee_core::art::colour_for_name(name), None).save(out).map_err(Into::into),
         ["bake", id, w, h, out] => bake(id.parse().unwrap_or(0), w.parse().unwrap_or(0), h.parse().unwrap_or(0), out),
         _ => {
             eprintln!("marquee-cli scan              find every game on this PC\nmarquee-cli list              show the library\nmarquee-cli inspect <folder>  explain what a folder looks like\nmarquee-cli knowledge <manifest.yaml> <out.db>");

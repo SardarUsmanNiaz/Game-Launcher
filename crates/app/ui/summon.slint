@@ -1,0 +1,47 @@
+import { Look } from "theme.slint";
+import { Icon, T, Title } from "parts.slint";
+import { Row, Icons } from "data.slint";
+
+// The bar the shortcut brings up over the desktop.
+export component SummonWindow inherits Window {
+    in property <[Row]> rows;
+    in-out property <int> at: 0;
+    in-out property <string> query <=> input.text;
+    in property <string> hint: "Start a game";
+    callback edited(string);
+    callback chosen(int);
+    callback closed();
+    title: "Marquee quick launch";
+    icon: @image-url("../../../assets/marquee-256.png");
+    no-frame: true; always-on-top: true;
+    background: Look.floor;
+    preferred-width: 640px; min-width: 640px; max-width: 640px;
+    property <length> h: 76px + (root.rows.length > 0 ? root.rows.length * 62px + 10px : 0px);
+    preferred-height: root.h; min-height: root.h; max-height: root.h;
+    forward-focus: input;
+    Rectangle { border-width: 1px; border-color: Look.line; border-radius: 8px; }
+    Icon { x: 26px; y: 27px; size: 22px; source: Icons.of("search"); tint: Look.dim; }
+    if input.text == "": T { x: 64px; y: 0; height: 76px; text: root.hint; font-size: 21px; color: Look.faint; }
+    input := TextInput {
+        x: 64px; y: 0; width: root.width - 92px; height: 76px; font-family: Look.text-font; font-size: 21px; font-weight: 500; color: Look.ink; vertical-alignment: center; single-line: true;
+        selection-background-color: Look.light.with-alpha(0.35); selection-foreground-color: Look.ink; accessible-label: "Start a game";
+        edited => { root.edited(self.text); }
+        accepted => { root.chosen(root.at); }
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.closed(); return accept; }
+            if (e.text == Key.DownArrow || (e.text == Key.Tab && !e.modifiers.shift)) { root.at = mod(root.at + 1, max(1, root.rows.length)); return accept; }
+            if (e.text == Key.UpArrow || e.text == Key.Backtab) { root.at = mod(root.at + max(1, root.rows.length) - 1, max(1, root.rows.length)); return accept; }
+            reject
+        }
+    }
+    for r[i] in root.rows: Rectangle {
+        x: 10px; y: 74px + i * 62px; width: root.width - 20px; height: 60px; border-radius: 12px;
+        background: root.at == i ? Look.wash-strong : transparent;
+        accessible-role: button; accessible-label: r.name; accessible-action-default => { root.chosen(i); }
+        Rectangle { x: 14px; y: 6px; width: 32px; height: 48px; border-radius: 4px; clip: true; background: Look.wash; Image { width: 100%; height: 100%; source: r.thumb; image-fit: cover; } }
+        T { x: 62px; y: 10px; height: 20px; width: parent.width - 180px; text: r.name; font-size: 16px; font-weight: 600; overflow: elide; }
+        T { x: 62px; y: 31px; height: 18px; width: parent.width - 180px; text: r.note; font-size: 13px; color: Look.dim; overflow: elide; }
+        if root.at == i: Rectangle { x: parent.width - 92px; y: 13px; width: 78px; height: 34px; border-radius: 17px; background: Look.light; T { width: 100%; height: 100%; horizontal-alignment: center; text: "Play"; color: Look.on-light; font-weight: 600; } }
+        TouchArea { mouse-cursor: pointer; moved => { root.at = i; } changed has-hover => { if (self.has-hover) { root.at = i; } } clicked => { root.chosen(i); } }
+    }
+}

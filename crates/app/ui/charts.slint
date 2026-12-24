@@ -1,0 +1,63 @@
+import { Look } from "theme.slint";
+import { T, Bar } from "parts.slint";
+import { Column, Row, Do } from "data.slint";
+
+// Columns over time. One measure, one colour; the strongest column carries its value,
+// the others show theirs on hover.
+export component Columns inherits Rectangle {
+    in property <[Column]> data;
+    in property <string> name;
+    in property <int> every: 1; // label every n-th column
+    property <int> over: -1;
+    accessible-role: image;
+    accessible-label: root.name;
+    min-height: 120px;
+    property <length> step: root.width / max(1, root.data.length);
+    property <length> wide: min(34px, root.step - 3px);
+    property <length> floor: root.height - 24px;
+    Rectangle { y: root.floor; height: 1px; background: Look.line; }
+    for c[i] in root.data: Rectangle {
+        x: i * root.step; width: root.step; height: 100%;
+        property <length> tall: c.value > 0 ? max(4px, (root.floor - 26px) * c.value) : 0px;
+        Rectangle {
+            x: (parent.width - self.width) / 2; width: root.wide; y: root.floor - parent.tall; height: parent.tall;
+            border-top-left-radius: 4px; border-top-right-radius: 4px;
+            background: root.over == i || (root.over < 0 && c.strong) ? Look.light : Look.light.with-alpha(0.5);
+            animate background { duration: Look.quick; }
+        }
+        if mod(i, root.every) == 0: T {
+            x: 0; width: root.step * root.every; horizontal-alignment: root.every > 1 ? left : center; y: root.floor + 5px; height: 18px;
+            text: c.label; font-size: 12px; color: Look.faint;
+        }
+        TouchArea { changed has-hover => { root.over = self.has-hover ? i : (root.over == i ? -1 : root.over); } }
+    }
+    for c[i] in root.data: Rectangle {
+        // The value in words, above its column.
+        visible: root.over == i || (root.over < 0 && c.strong);
+        property <length> want: i * root.step + root.step / 2 - self.width / 2;
+        x: clamp(self.want, 0px, max(0px, root.width - self.width));
+        y: root.floor - max(4px, (root.floor - 26px) * c.value) - 24px;
+        width: tip.preferred-width; height: 20px;
+        tip := T { x: 0; height: 100%; text: c.note; font-size: 12.5px; font-weight: 600; }
+    }
+}
+
+// Ranked bars with the name, the value and optionally a picture.
+export component Ranked inherits VerticalLayout {
+    in property <[Row]> data;
+    in property <string> act;
+    in property <bool> pictures: true;
+    spacing: 14px;
+    alignment: start;
+    for r in root.data: Rectangle {
+        height: root.pictures ? 60px : 38px;
+        if root.pictures: Rectangle {
+            x: 0; width: 40px; height: 60px; border-radius: 5px; clip: true; background: Look.wash;
+            Image { width: 100%; height: 100%; source: r.thumb; image-fit: cover; }
+        }
+        T { x: root.pictures ? 56px : 0px; y: root.pictures ? 9px : 0px; height: 20px; width: parent.width - self.x - amount.preferred-width - 16px; text: r.name; font-weight: 600; overflow: elide; }
+        amount := T { x: parent.width - self.preferred-width; y: root.pictures ? 9px : 0px; height: 20px; text: r.value; color: Look.dim; }
+        Bar { x: root.pictures ? 56px : 0px; y: root.pictures ? 40px : 28px; width: parent.width - self.x; value: r.share; }
+        TouchArea { enabled: root.act != ""; mouse-cursor: self.enabled ? pointer : default; clicked => { Do.act(root.act, r.id); } }
+    }
+}
