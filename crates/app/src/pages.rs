@@ -163,7 +163,7 @@ impl App {
         s.set_view(self.storage_view.as_str().into());
         s.set_games(model(g.into_iter().take(150).map(|g| Row {
             id: g.id.to_string().into(), name: g.name.as_str().into(), value: disk::human(g.size as u64).into(), share: g.size as f32 / top, thumb: self.thumb(g),
-            note: if g.saved > 0 { format!("Compressed, {} saved", disk::human(g.saved as u64)) } else if g.last_played > 0 { format!("Last played {}", time::ago(g.last_played, t).to_lowercase()) } else { "Not played yet".into() }.into(),
+            note: if g.saved > 0 { format!("Compressed, {} saved", disk::human(g.saved as u64)) } else if g.last_played > 0 { format!("Last played {}", time::ago_within(g.last_played, t)) } else { "Not played yet".into() }.into(),
             ..Default::default()
         }).collect()));
     }
@@ -181,7 +181,7 @@ impl App {
         s.set_folder(saves::shared_folder(&self.db).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default().into());
         s.set_games(model(have.iter().map(|(g, l)| Row {
             id: g.id.to_string().into(), name: g.name.as_str().into(), thumb: self.thumb(g),
-            note: match l.len() { 0 => "No copies yet".into(), 1 => "1 copy".into(), n => format!("{n} copies, last {}", time::ago(l.iter().map(|c| c.taken).max().unwrap_or(0), now()).to_lowercase()) }.into(), ..Default::default()
+            note: match l.len() { 0 => "No copies yet".into(), 1 => "1 copy".into(), n => format!("{n} copies, last {}", time::ago_within(l.iter().map(|c| c.taken).max().unwrap_or(0), now())) }.into(), ..Default::default()
         }).collect()));
         let open = self.saves_open.filter(|o| have.iter().any(|h| h.0.id == *o)).or_else(|| have.first().map(|h| h.0.id));
         let here = saves::machine();
@@ -350,7 +350,7 @@ impl App {
         s.set_knowledge(match (known.is_available(), at) {
             (false, _) => "Missing. Update to recognise more games and find their saves.".into(),
             (true, 0) => "Names, programs and save locations of over 50,000 games. Came with Marquee.".into(),
-            (true, t) => format!("Names, programs and save locations of over 50,000 games. Updated {}.", time::ago(t, now()).to_lowercase()),
+            (true, t) => format!("Names, programs and save locations of over 50,000 games. Updated {}.", time::ago_within(t, now())),
         }.into());
         let on = self.db.flag("remote", false);
         s.set_remote(on);

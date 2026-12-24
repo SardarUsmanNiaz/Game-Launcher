@@ -244,7 +244,9 @@ pub fn write_watch_list(db: &Db) -> std::io::Result<()> {
     let games = db.games().map_err(std::io::Error::other)?;
     let mut out = String::new();
     for g in games.iter().filter(|g| g.installed() && !g.dir.as_os_str().is_empty()) {
-        out += &tsv::line(&[&g.key, &g.dir.to_string_lossy(), &g.exe.to_string_lossy(), &g.name]);
+        let real = crate::sys::proc::real(&g.dir);
+        let real = if crate::detect::same_dir(&real, &g.dir) { String::new() } else { real.to_string_lossy().into_owned() };
+        out += &tsv::line(&[&g.key, &g.dir.to_string_lossy(), &g.exe.to_string_lossy(), &g.name, &real]);
         out.push('\n');
     }
     crate::sys::files::write_atomic(&paths::watch_list(), out.as_bytes())
@@ -335,7 +337,8 @@ mod tests {
     #[test]
     fn an_unplugged_drive_is_not_an_uninstall() {
         let mut db = Db::memory().unwrap();
-        db.c.execute("INSERT INTO game(key,source,source_id,name,dir,added) VALUES('local:x','local','','Far Away','Q:\\Games\\Far Away',1)", []).unwrap();
+        let free = ('H'..='Z').find(|l| !Path::new(&format!("{l}:\\")).exists()).unwrap();
+        db.c.execute("INSERT INTO game(key,source,source_id,name,dir,added) VALUES('local:x','local','','Far Away',?,1)", [format!("{free}:\\Games\\Far Away")]).unwrap();
         let ch = merge(&mut db, &Seen::default(), &Knowledge::none()).unwrap();
         assert!(ch.removed.is_empty());
         assert_eq!(db.game(1).unwrap().unwrap().presence, Presence::DriveMissing);

@@ -195,10 +195,15 @@ impl App {
             "go" => self.go(arg),
             "back" => self.back(),
             "search" => self.search(arg),
-            "search-enter" => match self.shown.first().filter(|_| !self.view.query.trim().is_empty()) {
-                Some(i) => { let id = self.games[*i].id; self.play(id) }
-                None => self.ui.invoke_unfocus(),
-            },
+            "search-enter" => {
+                // The lit game if it's one of the results, else the first result.
+                let lit = self.lit.filter(|l| self.shown.iter().any(|i| self.games[*i].id == *l));
+                let id = lit.or_else(|| self.shown.first().map(|i| self.games[*i].id));
+                match id.filter(|_| self.sheet.is_none() && !self.view.query.trim().is_empty()) {
+                    Some(id) => self.play(id),
+                    None => self.ui.invoke_unfocus(),
+                }
+            }
             "search-leave" => {
                 self.search("");
                 self.ui.invoke_unfocus();

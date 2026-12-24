@@ -27,6 +27,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 struct Entry {
     key: String,
     dir: PathBuf,
+    /// Set when the folder is reached through a link.
+    real: PathBuf,
     exe: PathBuf,
 }
 
@@ -58,7 +60,7 @@ impl Agent {
             .lines()
             .filter_map(|l| {
                 let f = tsv::parse(l);
-                Some(Entry { key: f.first()?.clone(), dir: f.get(1)?.into(), exe: f.get(2)?.into() })
+                Some(Entry { key: f.first()?.clone(), dir: f.get(1)?.into(), exe: f.get(2)?.into(), real: f.get(4).map(Into::into).unwrap_or_default() })
             })
             .collect();
     }
@@ -100,7 +102,7 @@ impl Agent {
         let g = self
             .games
             .iter()
-            .filter(|g| proc::is_inside(&path, &g.dir))
+            .filter(|g| proc::is_inside(&path, &g.dir) || proc::is_inside(&path, &g.real))
             .max_by_key(|g| g.dir.as_os_str().len())?;
         let is_main = g.exe.file_name().is_some_and(|e| e.eq_ignore_ascii_case(&file));
         (is_main || !is_helper(&file)).then(|| g.key.clone())

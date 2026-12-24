@@ -99,6 +99,9 @@ impl App {
         let picked = l.choices.iter().find(|c| c.on).map(|c| c.id.to_string()).unwrap_or_default();
         self.sheet = Some(Sheet { kind, choice: picked, flag: l.flag.is_some_and(|f| f.1) });
         self.set_choices(l.choices);
+        // The question takes the keyboard. If it has a field, that asks for it as soon as it appears.
+        self.ui.invoke_unfocus();
+        self.ui.global::<crate::Look>().set_modal(true);
         a.set_kind("open".into());
     }
 
@@ -110,6 +113,7 @@ impl App {
 
     pub fn close_sheet(&mut self) {
         self.sheet = None;
+        self.ui.global::<crate::Look>().set_modal(false);
         let a = self.ui.global::<Ask>();
         a.set_kind("".into());
         a.set_art(Image::default());
@@ -310,7 +314,9 @@ impl App {
         if drives.is_empty() {
             return self.oops("There's no other drive to move it to.");
         }
-        let pick = to.unwrap_or_else(|| drives[0].root.clone());
+        // A fast drive with room for it is the best guess.
+        let best = drives.iter().max_by_key(|d| (d.free > g.size.max(0) as u64 * 11 / 10, d.solid_state == Some(true), d.free));
+        let pick = to.unwrap_or_else(|| best.unwrap_or(&drives[0]).root.clone());
         // Next to the games already on that drive, if there are any.
         let home = |r: &Path| self.db.folders().unwrap_or_default().into_iter().map(|f| f.path).find(|p| disk::root_of(p).as_deref() == Some(r) && p.is_dir()).unwrap_or_else(|| r.join("Games"));
         let choices = drives.iter().map(|d| {
@@ -687,7 +693,7 @@ pub fn drive_name(d: &disk::Drive) -> String {
 
 /// `today at 18:20`, `3 days ago at 09:15`, `14 March 2026 at 21:40`
 pub fn when(t: i64) -> String {
-    let day = if now() - t < 7 * 86400 { time::ago(t, now()).to_lowercase() } else { time::date(t) };
+    let day = if now() - t < 7 * 86400 { time::ago_within(t, now()) } else { time::date(t) };
     format!("{day} at {}", time::clock(t))
 }
 

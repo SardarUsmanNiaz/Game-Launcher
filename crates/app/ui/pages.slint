@@ -107,7 +107,7 @@ export component SavesPage inherits Rectangle {
         HorizontalLayout {
             spacing: 24px;
             PageHead { title: "Save time machine"; text: Saves.note; horizontal-stretch: 1; }
-            VerticalLayout { alignment: start; horizontal-stretch: 0; QuietButton { horizontal-stretch: 0; text: Saves.folder == "" ? "Share between PCs" : "Shared folder"; icon: Icons.of("folder"); has-icon: true; clicked => { Do.act("saves-folder", ""); } } }
+            VerticalLayout { alignment: start; horizontal-stretch: 0; HorizontalLayout { alignment: end; QuietButton { text: Saves.folder == "" ? "Share between PCs" : "Shared folder"; icon: Icons.of("folder"); has-icon: true; clicked => { Do.act("saves-folder", ""); } } } }
         }
         HorizontalLayout {
             spacing: 40px; vertical-stretch: 1;
@@ -304,7 +304,7 @@ export component SettingsPage inherits Rectangle {
         ]: Rectangle {
             height: 40px; border-radius: 10px; background: Setup.section == s.id ? Look.wash-strong : t.has-hover ? Look.wash : transparent;
             accessible-role: tab; accessible-label: s.label; accessible-action-default => { Do.act("section", s.id); }
-            keys := FocusScope { key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { Do.act("section", s.id); return accept; } reject } }
+            keys := FocusScope { enabled: !Look.modal; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { Do.act("section", s.id); return accept; } reject } }
             FocusRing { on: keys.has-focus; radius: 10px; }
             T { x: 14px; height: 100%; text: s.label; font-weight: Setup.section == s.id ? 600 : 400; font-size: 15px; }
             t := TouchArea { mouse-cursor: pointer; clicked => { Do.act("section", s.id); } }

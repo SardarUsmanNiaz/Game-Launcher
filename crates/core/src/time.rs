@@ -99,6 +99,12 @@ pub fn ago(t: i64, now: i64) -> String {
     }
 }
 
+/// The same inside a sentence: `today`, `3 weeks ago`, but months keep their capital.
+pub fn ago_within(t: i64, now: i64) -> String {
+    let s = ago(t, now);
+    if MONTHS.iter().any(|m| s.starts_with(m)) { s } else { s.to_lowercase() }
+}
+
 /// `45 min`, `3.5 hours`, `120 hours`
 pub fn length(secs: i64) -> String {
     match secs {
@@ -161,6 +167,14 @@ mod tests {
         assert!((3..=5).contains(&l.weekday), "25 December 2026 is a Friday, give or take a time zone");
         assert_eq!(local(start_of_year(2026)).days, days_from_civil(2026, 1, 1));
         assert_eq!((local(start_of_year(2026)).hour, local(start_of_year(2026)).minute), (0, 0));
+    }
+
+    #[test]
+    fn months_keep_their_capital_inside_a_sentence() {
+        let now = 1_800_000_000;
+        assert_eq!(ago_within(now - 60, now), ago(now - 60, now).to_lowercase());
+        let old = ago_within(now - 500 * 86400, now);
+        assert!(old.starts_with(|c: char| c.is_uppercase()), "{old}");
     }
 
     #[test]

@@ -31,4 +31,7 @@ export global Look {
     out property <duration> slow: root.calm ? 0ms : 420ms;
 
     in-out property <length> gutter: 48px;
+
+    // While a question is on screen, nothing behind it takes the keyboard.
+    in property <bool> modal;
 }

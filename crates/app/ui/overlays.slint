@@ -54,7 +54,7 @@ component Labelled inherits VerticalLayout {
     public function start() { f.focus-in(); f.select-all(); }
     spacing: 7px;
     T { text: root.label; font-size: 13px; font-weight: 500; color: Look.dim; }
-    f := Field { placeholder: root.hint; label: root.label; edited(t) => { root.edited(t); } accepted => { root.accepted(); } }
+    f := Field { above: true; placeholder: root.hint; label: root.label; edited(t) => { root.edited(t); } accepted => { root.accepted(); } }
 }
 
 export component DialogLayer inherits Rectangle {
@@ -141,19 +141,22 @@ export component DialogLayer inherits Rectangle {
                 if Ask.flag-label != "": HorizontalLayout {
                     spacing: 14px;
                     T { text: Ask.flag-label; horizontal-stretch: 1; wrap: word-wrap; }
-                    VerticalLayout { alignment: center; Toggle { on: Ask.flag; label: Ask.flag-label; toggled(v) => { Do.act("ask-flag", v ? "1" : "0"); } } }
+                    VerticalLayout { alignment: center; Toggle { above: true; on: Ask.flag; label: Ask.flag-label; toggled(v) => { Do.act("ask-flag", v ? "1" : "0"); } } }
                 }
                 HorizontalLayout {
                     spacing: 10px; alignment: end;
-                    if Ask.other != "": QuietButton { height: 44px; text: Ask.other; clicked => { Do.act("ask-other", ""); } }
-                    if Ask.no != "": QuietButton { height: 44px; text: Ask.no; clicked => { Do.act("ask-no", ""); } }
+                    if Ask.other != "": QuietButton { above: true; height: 44px; text: Ask.other; clicked => { Do.act("ask-other", ""); } }
+                    if Ask.no != "": QuietButton { above: true; height: 44px; text: Ask.no; clicked => { Do.act("ask-no", ""); } }
                     if Ask.yes != "" && Ask.danger: Rectangle {
                         height: 44px; border-radius: 22px; background: dt.has-hover ? #ff8f80 : #f27b6b; horizontal-stretch: 0;
                         accessible-role: button; accessible-label: Ask.yes; accessible-action-default => { Do.act("ask-yes", ""); }
+                        // Reached on purpose with Tab; Enter anywhere else never confirms.
+                        dk := FocusScope { key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { Do.act("ask-yes", ""); return accept; } reject } }
+                        FocusRing { on: dk.has-focus; radius: 22px; }
                         HorizontalLayout { padding-left: 24px; padding-right: 24px; T { text: Ask.yes; color: #2b0b07; font-weight: 600; font-size: 15px; } }
                         dt := TouchArea { mouse-cursor: pointer; clicked => { Do.act("ask-yes", ""); } }
                     }
-                    if Ask.yes != "" && !Ask.danger: LitButton { text: Ask.yes; enabled: !Ask.busy; clicked => { Do.act("ask-yes", ""); } }
+                    if Ask.yes != "" && !Ask.danger: LitButton { above: true; text: Ask.yes; enabled: !Ask.busy; clicked => { Do.act("ask-yes", ""); } }
                 }
             }
         }

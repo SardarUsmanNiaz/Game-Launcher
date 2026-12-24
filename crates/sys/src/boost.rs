@@ -110,13 +110,14 @@ fn slow_candidates(game_dir: Option<&Path>, close: &[String]) -> Vec<Change> {
     let windows = std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| r"C:\Windows".into());
     let me = unsafe { GetCurrentProcessId() };
     let mut out = Vec::new();
+    let of_game = game_dir.map(proc::belongs_to);
     for e in proc::list() {
         if e.pid <= 4 || e.pid == me || should_leave_alone(&e.name) || close.iter().any(|c| c.eq_ignore_ascii_case(&e.name)) {
             continue;
         }
         let Some(w) = Watched::open(e.pid) else { continue };
         let Some(path) = w.path() else { continue };
-        if proc::is_inside(&path, &windows) || game_dir.is_some_and(|d| proc::is_inside(&path, d)) {
+        if proc::is_inside(&path, &windows) || of_game.as_ref().is_some_and(|f| f(&path)) {
             continue;
         }
         unsafe {

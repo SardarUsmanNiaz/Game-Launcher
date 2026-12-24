@@ -19,7 +19,7 @@ component Tab inherits Rectangle {
     background: root.on ? Look.wash-strong : t.has-hover ? Look.wash : transparent;
     animate background { duration: Look.quick; }
     accessible-role: tab; accessible-label: root.text; accessible-action-default => { Do.act("go", root.page); }
-    keys := FocusScope { key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { Do.act("go", root.page); return accept; } reject } }
+    keys := FocusScope { enabled: !Look.modal; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { Do.act("go", root.page); return accept; } reject } }
     FocusRing { on: keys.has-focus; radius: 18px; }
     HorizontalLayout { padding-left: 14px; padding-right: 14px; T { text: root.text; font-weight: root.on ? 600 : 500; color: root.on ? Look.ink : Look.dim; } }
     t := TouchArea { mouse-cursor: pointer; clicked => { Do.act("go", root.page); } }

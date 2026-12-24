@@ -133,20 +133,25 @@ pub fn check_removable(g: &Game, all: &[Game], scan_folders: &[PathBuf]) -> Resu
         return Err(format!("{} is a link to another folder, so nothing was removed. Remove it in Explorer.", d.display()));
     }
     // What the disk says the folder is, in case the path hides something.
-    let real = d.canonicalize().map_err(|e| e.to_string())?;
-    let real = PathBuf::from(real.to_string_lossy().trim_start_matches(r"\\?\").to_string());
+    d.canonicalize().map_err(|e| e.to_string())?;
+    let real = proc::real(d);
+    // Is this other folder the same as the game's, or inside it, by either name?
+    let covers = |other: &Path| {
+        let at = |o: &Path| [d, &real].into_iter().any(|d| detect::same_dir(o, d) || proc::is_inside(o, d));
+        at(other) || at(&proc::real(other))
+    };
     if windows::is_unsafe(d) || windows::is_unsafe(&real) {
         return Err(format!("{} is a system or personal folder. Marquee never removes those.", d.display()));
     }
     let home = crate::sys::paths::home();
     let ours = [crate::sys::paths::exe_dir(), home];
-    if ours.iter().any(|o| detect::same_dir(o, d) || proc::is_inside(o, d)) {
+    if ours.iter().any(|o| covers(o)) {
         return Err("That folder holds Marquee itself.".into());
     }
-    if scan_folders.iter().any(|f| detect::same_dir(f, d) || proc::is_inside(f, d)) {
+    if scan_folders.iter().any(|f| covers(f)) {
         return Err(format!("{} is one of your games folders, not a single game.", d.display()));
     }
-    if let Some(o) = all.iter().find(|o| o.id != g.id && o.presence != crate::db::Presence::Gone && (proc::is_inside(&o.dir, d) || detect::same_dir(&o.dir, d))) {
+    if let Some(o) = all.iter().find(|o| o.id != g.id && o.presence != crate::db::Presence::Gone && covers(&o.dir)) {
         return Err(format!("{} is stored in the same folder, so removing this one would remove both.", o.name));
     }
     if launch::is_running(d) {
@@ -259,11 +264,43 @@ mod tests {
         assert!(check_removable(&g, &[Game { presence: Presence::Gone, ..local(2, &d.join("Inner")) }], &[]).is_ok());
     }
 
+    /// A program of its own running from that folder, for as long as the test needs it.
+    fn busy(dir: &Path) -> std::process::Child {
+        let exe = dir.join("busy.exe");
+        std::fs::copy(r"C:\Windows\System32\PING.EXE", &exe).unwrap();
+        std::process::Command::new(&exe).args(["-n", "30", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap()
+    }
+
     #[test]
     fn a_running_game_is_refused() {
-        let me = std::env::current_exe().unwrap();
-        let g = local(1, me.parent().unwrap());
-        assert!(check_removable(&g, &[], &[]).is_err());
+        let t = tempfile::tempdir().unwrap();
+        let mut p = busy(t.path());
+        let e = check_removable(&local(1, t.path()), &[], &[]);
+        p.kill().unwrap();
+        p.wait().unwrap();
+        assert!(e.unwrap_err().contains("still running"));
+        assert!(check_removable(&local(1, t.path()), &[], &[]).is_ok());
+    }
+
+    #[test]
+    fn folder_links_dont_hide_anything() {
+        let t = tempfile::tempdir().unwrap();
+        let link = |at: &Path, to: &Path| assert!(std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(at).arg(to).output().unwrap().status.success());
+        // A game reached through a linked folder is still seen running.
+        std::fs::create_dir_all(t.path().join("Disk/Game")).unwrap();
+        link(&t.path().join("Linked"), &t.path().join("Disk"));
+        let mut p = busy(&t.path().join("Disk/Game"));
+        let e = check_removable(&local(1, &t.path().join("Linked/Game")), &[], &[]);
+        p.kill().unwrap();
+        p.wait().unwrap();
+        assert!(e.unwrap_err().contains("still running"));
+        // So is another game stored inside it, even when that one is known by its real path.
+        std::fs::create_dir_all(t.path().join("Real/Game/Inner")).unwrap();
+        link(&t.path().join("Short"), &t.path().join("Real"));
+        let g = local(1, &t.path().join("Short/Game"));
+        assert!(check_removable(&g, &[local(2, &t.path().join("Real/Game/Inner"))], &[]).unwrap_err().contains("both"));
+        assert!(check_removable(&g, &[], &[t.path().join("Real/Game")]).unwrap_err().contains("games folders"));
+        assert!(check_removable(&g, &[], &[]).is_ok());
     }
 
     #[test]

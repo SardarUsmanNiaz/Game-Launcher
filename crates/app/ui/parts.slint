@@ -40,6 +40,7 @@ export component FocusRing inherits Rectangle {
 
 // The one lit thing on the screen.
 export component LitButton inherits Rectangle {
+    in property <bool> above: false;
     in property <string> text;
     in property <image> icon;
     in property <bool> has-icon: false;
@@ -56,7 +57,7 @@ export component LitButton inherits Rectangle {
     accessible-enabled: root.enabled;
     accessible-action-default => { root.clicked(); }
     keys := FocusScope {
-        enabled: root.enabled;
+        enabled: root.enabled && (root.above || !Look.modal);
         key-pressed(e) => {
             if (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
             reject
@@ -72,6 +73,7 @@ export component LitButton inherits Rectangle {
 }
 
 export component QuietButton inherits Rectangle {
+    in property <bool> above: false;
     in property <string> text;
     in property <image> icon;
     in property <bool> has-icon: false;
@@ -90,7 +92,7 @@ export component QuietButton inherits Rectangle {
     accessible-enabled: root.enabled;
     accessible-action-default => { root.clicked(); }
     keys := FocusScope {
-        enabled: root.enabled;
+        enabled: root.enabled && (root.above || !Look.modal);
         key-pressed(e) => {
             if (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
             reject
@@ -106,6 +108,7 @@ export component QuietButton inherits Rectangle {
 }
 
 export component IconButton inherits Rectangle {
+    in property <bool> above: false;
     in property <image> icon;
     in property <string> label;
     in property <color> tint: Look.ink;
@@ -124,7 +127,7 @@ export component IconButton inherits Rectangle {
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
     keys := FocusScope {
-        enabled: root.enabled;
+        enabled: root.enabled && (root.above || !Look.modal);
         key-pressed(e) => {
             if (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
             reject
@@ -136,6 +139,7 @@ export component IconButton inherits Rectangle {
 }
 
 export component Chip inherits Rectangle {
+    in property <bool> above: false;
     in property <string> text;
     in property <string> count;
     in property <bool> on;
@@ -146,11 +150,12 @@ export component Chip inherits Rectangle {
     animate background { duration: Look.quick; }
     horizontal-stretch: 0;
     accessible-role: button;
-    accessible-label: root.text + " " + root.count;
+    accessible-label: root.text + (root.count == "" ? "" : ", " + root.count);
     accessible-checkable: true;
     accessible-checked: root.on;
     accessible-action-default => { root.clicked(); }
     keys := FocusScope {
+        enabled: root.above || !Look.modal;
         key-pressed(e) => {
             if (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
             reject
@@ -166,6 +171,7 @@ export component Chip inherits Rectangle {
 }
 
 export component Toggle inherits Rectangle {
+    in property <bool> above: false;
     in property <bool> on;
     in property <string> label;
     in property <bool> enabled: true;
@@ -181,7 +187,7 @@ export component Toggle inherits Rectangle {
     accessible-checked: root.on;
     accessible-action-default => { root.toggled(!root.on); }
     keys := FocusScope {
-        enabled: root.enabled;
+        enabled: root.enabled && (root.above || !Look.modal);
         key-pressed(e) => {
             if (e.text == Key.Return || e.text == " ") { root.toggled(!root.on); return accept; }
             reject
@@ -198,6 +204,7 @@ export component Toggle inherits Rectangle {
 }
 
 export component Field inherits Rectangle {
+    in property <bool> above: false;
     in-out property <string> text <=> input.text;
     in property <string> placeholder;
     in property <string> label: root.placeholder;
@@ -227,6 +234,7 @@ export component Field inherits Rectangle {
         text: root.placeholder; color: Look.faint; overflow: elide;
     }
     input := TextInput {
+        enabled: root.above || !Look.modal;
         x: root.has-icon ? 40px : 16px;
         y: root.multiline ? 12px : 0;
         width: parent.width - self.x - 16px;

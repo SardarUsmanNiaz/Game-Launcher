@@ -118,7 +118,8 @@ pub fn play(db: &Db, g: &Game, reopen: bool) -> Result<boost::Report, String> {
 
 /// Is any program from this folder running right now?
 pub fn is_running(dir: &Path) -> bool {
-    !dir.as_os_str().is_empty() && proc::list().iter().filter_map(|e| proc::path_of(e.pid)).any(|p| proc::is_inside(&p, dir))
+    let ours = proc::belongs_to(dir);
+    !dir.as_os_str().is_empty() && proc::list().iter().filter_map(|e| proc::path_of(e.pid)).any(|p| ours(&p))
 }
 
 /// Split a registered uninstall command into program and arguments.

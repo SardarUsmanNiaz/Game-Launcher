@@ -120,6 +120,11 @@ pub fn index(games: &[Game]) -> Vec<(Vec<String>, String)> {
 
 /// Keys of the games being played right now, as the helper sees it.
 pub fn running_now() -> HashSet<String> {
+    // The helper writes this every minute while a game runs. An old one was left by a crash.
+    let age = std::fs::metadata(paths::heartbeat()).and_then(|m| m.modified()).ok().and_then(|m| m.elapsed().ok());
+    if age.is_none_or(|a| a.as_secs() > 150) {
+        return HashSet::new();
+    }
     let t = std::fs::read_to_string(paths::heartbeat()).unwrap_or_default();
     t.lines().filter_map(|l| tsv::parse(l).into_iter().next()).filter(|k| !k.is_empty()).collect()
 }
@@ -721,11 +726,14 @@ impl App {
         ];
         let t: String = rows.iter().map(|(k, v)| tsv::line(&[k, v]) + "\n").collect();
         let _ = marquee_core::sys::files::write_atomic(&paths::agent_config(), t.as_bytes());
-        let _ = library::write_watch_list(&self.db);
         if self.db.flag("remote", false) {
             let _ = marquee_core::remote::export(&self.db);
         }
         std::thread::spawn(|| {
+            // Finding out where folder links lead touches the disk.
+            if let Some(db) = crate::sheets::open_db() {
+                let _ = library::write_watch_list(&db);
+            }
             if ipc::agent_window().is_some() {
                 ipc::send(&["reload"]);
             } else {

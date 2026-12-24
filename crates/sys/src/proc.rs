@@ -91,6 +91,24 @@ pub fn is_inside(path: &Path, dir: &Path) -> bool {
     !d.is_empty() && p.len() > d.len() && p.starts_with(&d) && p.as_bytes()[d.len()] == b'\\'
 }
 
+/// Where a folder really is. Windows reports running programs by their real path, so a game behind
+/// a folder link or a `subst` drive is only recognised by this one.
+pub fn real(dir: &Path) -> PathBuf {
+    let Ok(p) = dir.canonicalize() else { return dir.to_path_buf() };
+    let t = p.to_string_lossy();
+    match (t.strip_prefix(r"\\?\UNC\"), t.strip_prefix(r"\\?\")) {
+        (Some(share), _) => format!(r"\\{share}").into(),
+        (_, Some(plain)) => plain.into(),
+        _ => p.clone(),
+    }
+}
+
+/// Tells whether a program belongs to this folder, whichever way the folder is reached.
+pub fn belongs_to(dir: &Path) -> impl Fn(&Path) -> bool {
+    let (dir, real) = (dir.to_path_buf(), real(dir));
+    move |p| is_inside(p, &dir) || is_inside(p, &real)
+}
+
 /// Open a link, document or program the way double-clicking it would.
 pub fn open(target: &str, args: Option<&str>, cwd: Option<&Path>, admin: bool) -> Result<(), String> {
     let (t, a) = (crate::wide(target), args.map(crate::wide));

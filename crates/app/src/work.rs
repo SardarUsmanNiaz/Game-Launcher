@@ -561,6 +561,9 @@ impl App {
                             a.go("library");
                         }
                         a.reload();
+                        if a.shown.is_empty() && !a.view.query.is_empty() {
+                            a.search("");
+                        }
                         a.tell_agent();
                         a.toast(if forever { format!("{name} is deleted") } else { format!("{name} is in the Recycle Bin") });
                         if a.page() == "storage" {
