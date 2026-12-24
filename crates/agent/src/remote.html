@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<title>Marquee remote</title>
+<style>
+:root{color-scheme:dark;--ink:#f4f2ee;--dim:#a5a8b3;--floor:#14161c;--raise:#20232c;--light:210 60% 70%}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--floor);color:var(--ink);min-height:100dvh;padding:max(16px,env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+h1{font-size:22px;font-weight:800;letter-spacing:-.01em;flex:1}
+#stats{color:var(--dim);font-size:14px}
+input{width:100%;height:48px;border:0;border-radius:14px;background:var(--raise);color:inherit;font:inherit;padding:0 16px;margin-bottom:18px}
+input::placeholder{color:var(--dim)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 12px}
+.g{background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;display:block;min-width:0}
+.c{aspect-ratio:2/3;border-radius:10px;background:var(--raise) center/cover;display:flex;align-items:flex-end;padding:10px;font-weight:700;font-size:14px;line-height:1.2;overflow:hidden}
+.g span{display:block;font-size:13px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g:active .c{transform:scale(.97)}
+#sheet{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .18s}
+#sheet.on{opacity:1;pointer-events:auto}
+#card{background:var(--raise);width:100%;border-radius:22px 22px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(24px);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+#sheet.on #card{transform:none}
+#card h2{font-size:24px;line-height:1.15;font-weight:800;margin-bottom:4px}
+#card p{color:var(--dim);margin-bottom:18px}
+.go{width:100%;height:56px;border:0;border-radius:16px;font:800 18px system-ui,sans-serif;background:var(--ink);color:#14161c}
+.no{width:100%;height:48px;border:0;background:none;color:var(--dim);font:inherit;margin-top:6px}
+#msg{color:var(--dim);padding:40px 0;text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<header><h1>Marquee</h1><div id="stats"></div></header>
+<input id="q" type="search" placeholder="Search your games" autocomplete="off" aria-label="Search your games">
+<div id="grid"></div><div id="msg" role="status"></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="t"><div id="card"><h2 id="t"></h2><p id="d"></p><button class="go">Play on PC</button><button class="no">Close</button></div></div>
+<script>
+const $=s=>document.querySelector(s);
+let k=new URLSearchParams(location.search).get('k');
+if(k){try{localStorage.k=k}catch{}history.replaceState(0,'','/')}else{try{k=localStorage.k}catch{}}
+const api=(p,m='GET')=>fetch(p,{method:m,headers:{'X-Key':k||''}});
+let all=[],pick,now='';
+const hours=s=>s<60?'Not played yet':s<5400?Math.round(s/60)+' min played':Math.round(s/360)/10+' h played';
+function draw(){
+  const q=$('#q').value.toLowerCase().trim(),g=$('#grid');g.textContent='';
+  const hit=all.filter(x=>x.name.toLowerCase().includes(q));
+  for(const x of hit){
+    const b=document.createElement('button');b.className='g';b.onclick=()=>open(x);
+    const c=document.createElement('div');c.className='c';
+    if(x.cover){const i=new Image;i.onload=()=>c.style.backgroundImage=`url("${i.src}")`;i.onerror=()=>c.textContent=x.name;i.src=`/cover/${x.id}?k=${encodeURIComponent(k)}&v=${x.art}`}else c.textContent=x.name;
+    const n=document.createElement('span');n.textContent=x.key===now?'Playing now':x.name;b.append(c,n);g.append(b)
+  }
+  $('#msg').textContent=hit.length?'':all.length?'No game matches that.':'No games yet. Open Marquee on the PC first.'
+}
+function open(x){pick=x;$('#t').textContent=x.name;$('#d').textContent=hours(x.playtime);$('.go').textContent='Play on PC';$('#sheet').classList.add('on');$('.go').focus()}
+$('.no').onclick=()=>$('#sheet').classList.remove('on');
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')$('.no').click()};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('.no').click()});
+$('.go').onclick=async()=>{const r=await api('/play/'+pick.id,'POST').catch(()=>0);$('.go').textContent=r&&r.ok?'Starting on your PC':'The PC did not answer. Try again'};
+$('#q').oninput=draw;
+async function load(){
+  let r;try{r=await api('/library')}catch{$('#msg').textContent='Can\'t reach the PC. Is it on, and is this phone on the same Wi-Fi?';return}
+  if(r.status===403){$('#msg').textContent='This phone isn\'t paired. Scan the code in Marquee, under Settings.';return}
+  const d=await r.json();all=d.games||[];$('#stats').textContent=d.week||'';
+  now=await(await api('/now')).text().catch(()=>'');draw()
+}
+load();document.addEventListener('visibilitychange',()=>document.hidden||load());
+</script>
+</html>

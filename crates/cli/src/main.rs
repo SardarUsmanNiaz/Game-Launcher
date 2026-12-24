@@ -13,6 +13,8 @@ fn main() {
         ["scan"] => scan_all(),
         ["inspect", dir] => inspect(Path::new(dir)),
         ["list"] => list(),
+        ["fetch"] => fetch(),
+        ["bake", id, w, h, out] => bake(id.parse().unwrap_or(0), w.parse().unwrap_or(0), h.parse().unwrap_or(0), out),
         _ => {
             eprintln!("marquee-cli scan              find every game on this PC\nmarquee-cli list              show the library\nmarquee-cli inspect <folder>  explain what a folder looks like\nmarquee-cli knowledge <manifest.yaml> <out.db>");
             std::process::exit(2);
@@ -73,5 +75,26 @@ fn inspect(dir: &Path) -> R {
             }
         }
     }
+    Ok(())
+}
+
+fn fetch() -> R {
+    let t = Instant::now();
+    let games = Db::open_default()?.games()?;
+    marquee_core::meta::refresh_many(games, &|id, r| println!("{id}: {r:?}"));
+    println!("{:.1?}", t.elapsed());
+    Ok(())
+}
+
+/// Write a finished hero panel to a picture, to judge it by eye.
+fn bake(id: i64, w: u32, h: u32, out: &str) -> R {
+    use marquee_core::art;
+    let g = Db::open_default()?.game(id)?.ok_or("no such game")?;
+    let src = art::load(&art::hero(id)).ok_or("no hero")?;
+    let t = Instant::now();
+    let tones = art::tones(art::unpack(g.accent), false);
+    let b = art::bake_hero(&src, w, h, tones.floor, tones.light).ok_or("couldn't scale")?;
+    println!("{} baked in {:.0?}, accent {:06x}", g.name, t.elapsed(), g.accent);
+    std::fs::write(out, art::png(&b)?)?;
     Ok(())
 }
