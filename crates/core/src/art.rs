@@ -312,7 +312,17 @@ pub fn bake_hero(src: &RgbImage, w: u32, h: u32, floor: [u8; 3], light: [u8; 3])
     let im = if tall { fill(&fill(src, 24, 14, 0.4)?, w, h, 0.5)? } else { fill(src, w, h, 0.32)? };
     let raw = im.as_raw();
     let mut out = vec![0u8; (w * h * 4) as usize];
-    let columns: Vec<f32> = (0..w).map(|x| 0.64 * (1.0 - smooth(0.0, 0.62, x as f32 / w as f32))).collect();
+    // Words go in the lower left. The brighter the art is there, the more it's dimmed.
+    let (mut sum, mut n) = (0f32, 0f32);
+    for y in (h * 2 / 5..h * 9 / 10).step_by(9) {
+        for x in (0..w * 2 / 5).step_by(9) {
+            let i = (y * w + x) as usize * 3;
+            sum += 0.3 * raw[i] as f32 + 0.59 * raw[i + 1] as f32 + 0.11 * raw[i + 2] as f32;
+            n += 1.0;
+        }
+    }
+    let shade = 0.6 + 0.28 * smooth(45.0, 150.0, sum / n.max(1.0));
+    let columns: Vec<f32> = (0..w).map(|x| shade * (1.0 - smooth(0.0, 0.62, x as f32 / w as f32))).collect();
     let f = floor.map(|c| c as f32);
     let l = light.map(|c| c as f32);
     for y in 0..h {

@@ -38,9 +38,9 @@ impl App {
         p.set_genres(g.genres.join(", ").into());
         let mut facts = String::new();
         if !g.developer.is_empty() {
-            facts += &format!("Made by {}", g.developer);
+            facts += &format!("Made by {}", g.developer.trim_end_matches('.'));
             if !g.publisher.is_empty() && g.publisher != g.developer {
-                facts += &format!(", published by {}", g.publisher);
+                facts += &format!(", published by {}", g.publisher.trim_end_matches('.'));
             }
             facts += ". ";
         }

@@ -1,6 +1,6 @@
 import { Look } from "theme.slint";
 import { Icon, T, Title, LitButton, QuietButton, IconButton, Field, Toggle, Bar, FocusRing } from "parts.slint";
-import { Ask, Choice, Do, Icons, Menu, Row, Shell } from "data.slint";
+import { Ask, Choice, Do, Icons, Lit, Menu, Row, Shell } from "data.slint";
 
 export component MenuLayer inherits Rectangle {
     visible: Menu.open;
@@ -75,7 +75,7 @@ export component DialogLayer inherits Rectangle {
             if Ask.art.width > 0: Rectangle {
                 height: 190px; clip: true;
                 Image { width: 100%; height: 100%; source: Ask.art; image-fit: cover; }
-                Rectangle { background: @linear-gradient(180deg, transparent 30%, Look.raised 100%); }
+                Rectangle { y: 0; height: parent.height + 1px; background: @linear-gradient(180deg, transparent 30%, Look.raised 97%); }
             }
             VerticalLayout {
                 padding: 28px; padding-top: Ask.art.width > 0 ? 4px : 28px; spacing: 18px; alignment: start;
@@ -200,7 +200,8 @@ export component Curtain inherits Rectangle {
     TouchArea { enabled: Shell.leaving; }
     VerticalLayout {
         alignment: center; spacing: 10px;
-        Title { text: Shell.leaving-name; font-size: 44px; horizontal-alignment: center; wrap: word-wrap; }
+        if Lit.has-logo: HorizontalLayout { alignment: center; padding-bottom: 14px; Image { width: Lit.logo-w; height: Lit.logo-h; source: Lit.logo; accessible-role: image; accessible-label: Shell.leaving-name; } }
+        if !Lit.has-logo: Title { text: Shell.leaving-name; font-size: 44px; horizontal-alignment: center; wrap: word-wrap; }
         T { text: "Starting"; color: Look.dim; font-size: 16px; horizontal-alignment: center; }
     }
 }

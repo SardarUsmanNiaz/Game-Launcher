@@ -272,7 +272,7 @@ component Setting inherits Rectangle {
             T { text: root.label; font-weight: 500; font-size: 15px; wrap: word-wrap; }
             if root.note != "": T { text: root.note; color: Look.dim; font-size: 13px; wrap: word-wrap; }
         }
-        VerticalLayout { alignment: center; HorizontalLayout { spacing: 6px; @children } }
+        VerticalLayout { alignment: center; horizontal-stretch: 0; HorizontalLayout { spacing: 6px; alignment: end; @children } }
     }
     Rectangle { y: parent.height - 1px; height: 1px; background: Look.line; }
 }
@@ -399,7 +399,7 @@ export component SettingsPage inherits Rectangle {
                 Setting { label: "Descriptions, covers and prices"; note: "From Steam's public store. Marquee isn't connected to Valve or any other store."; }
                 Setting { label: "Giveaways"; note: "From Epic Games and GamerPower.com."; }
                 Setting { label: "Mona Sans and Phosphor icons"; note: "SIL Open Font License and MIT licence."; }
-                HorizontalLayout { padding-top: 28px; alignment: start; AboutSlint { width: 220px; height: 110px; } }
+                HorizontalLayout { padding-top: 28px; alignment: start; AboutSlint { width: 120px; height: 56px; } }
             }
         }
     }

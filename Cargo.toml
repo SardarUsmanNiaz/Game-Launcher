@@ -20,6 +20,11 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
+# Generated interface code: it decides what to draw, while Skia and the art code do the heavy work.
+[profile.release.package.marquee-app]
+opt-level = 1
+codegen-units = 16
+
 # Fast enough to use while iterating, without the long link of a release build.
 [profile.dev]
 opt-level = 1

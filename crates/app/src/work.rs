@@ -261,6 +261,10 @@ impl App {
             post(move |a| {
                 a.fetching = 0;
                 a.busy("", -1.0);
+                if a.page() == "welcome" {
+                    // The last posters are still being made.
+                    slint::Timer::single_shot(Duration::from_millis(400), || app::with(|a| a.fill_wall()));
+                }
                 if failed == total && total > 1 {
                     a.toast("No connection, so covers and descriptions will come later");
                 }
@@ -703,6 +707,9 @@ impl App {
         let _ = self.db.put_flag("welcomed", true);
         self.reload();
         self.shell().set_page("library".into());
+        if let Some(id) = self.best_to_light() {
+            self.light(id);
+        }
         self.want_hero();
         self.refresh();
         self.clear_wall();

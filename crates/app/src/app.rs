@@ -142,7 +142,7 @@ impl App {
         a.apply_look();
         a.refresh();
         let last = a.db.setting("last-lit").and_then(|s| s.parse().ok());
-        let first = last.filter(|l| a.shown.iter().any(|i| a.games[*i].id == *l)).or_else(|| a.shown.first().map(|i| a.games[*i].id));
+        let first = last.filter(|l| a.shown.iter().any(|i| a.games[*i].id == *l)).or_else(|| a.best_to_light());
         if let Some(id) = first {
             a.light(id);
         }
@@ -174,8 +174,8 @@ impl App {
         self.refresh();
         if self.lit.is_none_or(|l| self.game(l).is_none()) {
             self.lit = None;
-            if let Some(i) = self.shown.first() {
-                self.light(self.games[*i].id);
+            if let Some(id) = self.best_to_light() {
+                self.light(id);
             }
         } else {
             self.relight();
@@ -352,9 +352,23 @@ impl App {
                 }
             }
         }
+        self.note_when_full();
+    }
+
+    /// Has everything in view been drawn?
+    fn note_when_full(&self) {
+        if crate::timing::on() && self.cards.iter().all(|c| c.idx < 0 || c.ready) {
+            crate::timing::covers_ready();
+        }
     }
 
     // The lit game
+
+    /// The first game on the shelf, or the first one with pictures if that isn't far away.
+    pub fn best_to_light(&self) -> Option<i64> {
+        let near = || self.shown.iter().take(24).map(|i| &self.games[*i]);
+        near().find(|g| g.art > 0).or_else(|| near().next()).map(|g| g.id)
+    }
 
     pub fn light(&mut self, id: i64) {
         if self.lit == Some(id) {
@@ -615,6 +629,15 @@ impl App {
                 a.wall.push(Card { idx: a.wall.row_count() as i32, id: k.id as i32, art, ready: true, ..Default::default() });
             }
         });
+    }
+    /// A small library still deserves a full wall: hang its posters more than once.
+    pub fn fill_wall(&mut self) {
+        let n = self.wall.row_count();
+        for i in n..if n == 0 { 0 } else { 36 } {
+            if let Some(c) = self.wall.row_data((i * 7 + i / n) % n) {
+                self.wall.push(c);
+            }
+        }
     }
     pub fn clear_wall(&mut self) {
         self.wall.set_vec(vec![]);

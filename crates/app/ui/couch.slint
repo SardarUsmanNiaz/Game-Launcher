@@ -8,10 +8,10 @@ component Hint inherits HorizontalLayout {
     in property <string> key;
     in property <string> text;
     spacing: 9px;
-    Rectangle {
+    VerticalLayout { alignment: center; Rectangle {
         width: Shell.pad ? 28px : k.preferred-width + 18px; height: 28px; border-radius: Shell.pad ? 14px : 8px; background: Look.ink;
         k := T { width: 100%; height: 100%; horizontal-alignment: center; text: Shell.pad ? root.button : root.key; color: #17181c; font-weight: 600; font-size: 14px; }
-    }
+    } }
     T { text: root.text; font-size: 17px; }
 }
 

@@ -163,6 +163,11 @@ export component LibraryPage inherits Rectangle {
                     x: min(0px, max(parent.width - self.preferred-width, chip-pan.offset)); width: self.preferred-width; spacing: 4px; alignment: start;
                     for c in Lib.chips: Chip { text: c.label; count: c.note; on: c.on; clicked => { Do.act("chip", c.id); } }
                 }
+                // More shelves than fit: they fade out instead of being cut off.
+                if !root.searching && chips.x + chips.width > parent.width + 1px: Rectangle {
+                    x: parent.width - 60px; width: 60px;
+                    background: @linear-gradient(90deg, Look.floor.with-alpha(0) 0%, Look.floor 100%);
+                }
                 chip-pan := TouchArea {
                     property <length> offset: 0px;
                     // Only the wheel; clicks go through to the chips.

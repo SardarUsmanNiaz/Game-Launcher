@@ -9,6 +9,7 @@ mod pages;
 mod platform;
 mod sheets;
 mod summon;
+mod timing;
 mod view;
 mod work;
 
@@ -118,7 +119,9 @@ fn main() {
     }
     let first_run = !db.flag("welcomed", false);
     connect(&ui);
+    timing::mark("interface made");
     let a = App::new(ui.clone_strong(), db);
+    timing::mark("library loaded");
     app::install(a);
     if first_run {
         with(|a| a.shell().set_page("welcome".into()));
@@ -126,6 +129,7 @@ fn main() {
     listen(show);
     pad::start();
     let _ = ui.show();
+    timing::mark("window asked for");
     // Everything that isn't needed for the first picture waits until it's on screen.
     slint::Timer::single_shot(Duration::from_millis(if first_run { 300 } else { 60 }), move || with(move |a| {
         platform::dress(a.ui.window());
@@ -188,6 +192,7 @@ fn connect(ui: &MainWindow) {
     });
     ui.window().on_winit_window_event(|_, e| {
         match e {
+            WindowEvent::RedrawRequested if timing::on() => slint::Timer::single_shot(Duration::ZERO, timing::frame),
             WindowEvent::Focused(f) => {
                 let f = *f;
                 pad::set_active(f);

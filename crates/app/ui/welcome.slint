@@ -6,14 +6,15 @@ import { Do, Icons, Lib, Welcome } from "data.slint";
 export component WelcomePage inherits Rectangle {
     background: Look.floor;
     property <length> w: 176px;
-    property <int> per-row: ceil(root.width / 194px) + 1;
+    property <length> wall-x: root.width * 0.4;
+    property <int> per-row: ceil((root.width - root.wall-x) / 194px) + 1;
 
     Rectangle {
-        clip: true; opacity: Welcome.stage == "look" ? 0.9 : 0.35; animate opacity { duration: Look.slow; }
+        clip: true;
         for c[i] in Welcome.cards: Image {
             // Rows are staggered like posters on a theatre wall.
-            x: mod(i, root.per-row) * 194px - (mod(floor(i / root.per-row), 2) == 1 ? 97px : 0px) - 18px;
-            y: floor(i / root.per-row) * 282px - 60px;
+            x: root.wall-x + mod(i, root.per-row) * 194px - (mod(floor(i / root.per-row), 2) == 1 ? 97px : 0px) - 18px;
+            y: floor(i / root.per-row) * 286px - 74px;
             width: self.source.width * 1phx; height: self.source.height * 1phx;
             source: c.art;
             property <float> shown: 0;
@@ -22,11 +23,11 @@ export component WelcomePage inherits Rectangle {
             animate shown { duration: Look.slow; easing: ease-out; }
         }
     }
-    Rectangle { background: @linear-gradient(90deg, Look.floor 0%, Look.floor.with-alpha(0.94) 38%, Look.floor.with-alpha(0.25) 100%); }
-    Rectangle { background: @linear-gradient(0deg, Look.floor 0%, transparent 40%); }
+    Rectangle { background: @linear-gradient(90deg, Look.floor 0%, Look.floor 36%, Look.floor.with-alpha(0.55) 58%, Look.floor.with-alpha(0.08) 100%); }
+    Rectangle { background: @linear-gradient(0deg, Look.floor 0%, transparent 32%); }
 
     VerticalLayout {
-        x: 72px; width: min(root.width - 144px, 600px); y: 0; height: root.height; alignment: center; spacing: 18px;
+        x: 72px; width: min(root.width * 0.46, 600px); y: 0; height: root.height; alignment: center; spacing: 18px;
         if Welcome.stage == "look": VerticalLayout {
             spacing: 18px;
             Title { text: Welcome.found == 0 ? "Finding your games" : Welcome.found == 1 ? "1 game so far" : "\{Welcome.found} games so far"; font-size: 54px; wrap: word-wrap; }

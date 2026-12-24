@@ -46,6 +46,8 @@ impl Bar {
                 *rows.borrow_mut() = hits.iter().map(|g| g.id).collect();
                 let px = (32.0 * w.window().scale_factor()).ceil() as u32;
                 w.set_at(0);
+                let n = hits.len() as f32;
+                w.window().set_size(slint::LogicalSize::new(640.0, 76.0 + if n > 0.0 { n * 62.0 + 10.0 } else { 0.0 }));
                 w.set_rows(app::model(hits.iter().map(|g| Row {
                     id: g.id.to_string().into(), name: g.name.as_str().into(), note: app::line(g, false).into(), thumb: Image::from_rgba8(covers::thumb(g, px)), ..Default::default()
                 }).collect()));
