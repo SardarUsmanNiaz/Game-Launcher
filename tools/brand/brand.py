@@ -57,9 +57,9 @@ def symbol(w=72, h=66, bulge=6.5, band=14.2, gap=5.8, base=81.5, foot=2.1, tip=2
     return arc, door
 
 
-def word(text, size, weight="ExtraBold", track=-6):
+def word(text, size, weight="ExtraBold", track=-6, family="MonaSansDisplayExpanded"):
     """The text as outlines standing on y = 0. Returns the path and its width."""
-    file = ASSETS / "fonts" / f"MonaSansDisplayExpanded-{weight}.ttf"
+    file = ASSETS / "fonts" / f"{family}-{weight}.ttf"
     font, buf = TTFont(file), hb.Buffer()
     glyphs, order, k = font.getGlyphSet(), font.getGlyphOrder(), size / font["head"].unitsPerEm
     buf.add_str(text)

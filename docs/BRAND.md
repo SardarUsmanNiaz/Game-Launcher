@@ -42,7 +42,7 @@ An arc around a lit door. It has three readings, and it has to keep all of them:
 
 Inside the app the arc gives up Ember and takes the colour of the selected game. The first start, the About page and everything outside the app use Ember.
 
-Only one thing in a picture is lit. The banner shows a row of arches with one door open, not seven bright ones.
+Only one thing in a picture is lit. The banner shows a row of arches with one door open, not seven bright ones. In the README the light walks from door to door and the room changes colour with it, but it's still one light.
 
 ## Type
 
@@ -54,4 +54,4 @@ Plain and short, in sentence case. Say what happens: "Move to the Recycle Bin", 
 
 ## Drawing it again
 
-`tools/brand/brand.py` draws every file from the same few numbers, including the Windows icon, the installer pictures and the banner. Change it there, not in the pictures.
+`tools/brand/brand.py` draws every file from the same few numbers, including the Windows icon, the installer pictures and the banner. Change it there, not in the pictures. `tools/brand/readme.py` does the same for the README, from pictures taken with the demo library.
