@@ -4,3 +4,4 @@
 *.pdb
 # The original brief stays on the author's machine.
 /*.pdf
+__pycache__/
