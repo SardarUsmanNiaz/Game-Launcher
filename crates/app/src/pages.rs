@@ -4,13 +4,13 @@ use crate::app::{job, model, App};
 use crate::covers;
 use crate::sheets::{drive_name, when};
 use crate::*;
-use marquee_core::db::{Game, Presence, Status};
-use marquee_core::knowledge::Knowledge;
-use marquee_core::launch::{self, BoostChoice};
-use marquee_core::storage::{Advice, HALF_YEAR};
-use marquee_core::sys::now;
-use marquee_core::time::count;
-use marquee_core::{art, deals, disk, launch::Target, names, recap, saves, storage, time};
+use arcglow_core::db::{Game, Presence, Status};
+use arcglow_core::knowledge::Knowledge;
+use arcglow_core::launch::{self, BoostChoice};
+use arcglow_core::storage::{Advice, HALF_YEAR};
+use arcglow_core::sys::now;
+use arcglow_core::time::count;
+use arcglow_core::{art, deals, disk, launch::Target, names, recap, saves, storage, time};
 use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -63,9 +63,9 @@ impl App {
         p.set_played(if g.playtime > 0 { time::length(g.playtime) } else { "Not yet".into() }.into());
         let own: i64 = all.iter().map(|s| s.total).sum();
         p.set_played_note(match (g.playtime > own + 60, all.len()) {
-            (true, 0) => format!("Counted by {} before Marquee.", g.source.label()),
-            (true, n) => format!("{} of it counted by Marquee, in {}.", time::length(own), sessions(n)),
-            (false, 0) => "Marquee counts from the first time you press Play, however you start the game.".into(),
+            (true, 0) => format!("Counted by {} before Arcglow.", g.source.label()),
+            (true, n) => format!("{} of it counted by Arcglow, in {}.", time::length(own), sessions(n)),
+            (false, 0) => "Arcglow counts from the first time you press Play, however you start the game.".into(),
             (false, n) => format!("In {}. The longest was {}.", sessions(n), time::length(all.iter().map(|s| s.total).max().unwrap_or(0))),
         }.into());
         p.set_weeks(if all.is_empty() { model(vec![]) } else { model(weeks(&all.iter().map(|s| (s.started, s.total)).collect::<Vec<_>>(), now())) });
@@ -78,8 +78,8 @@ impl App {
         let known = !g.save_paths.is_empty() || g.knowledge.is_some();
         p.set_saves(match copies.iter().max_by_key(|c| c.taken) {
             Some(l) => format!("{}, the last one from {}.", if copies.len() == 1 { "1 copy".into() } else { format!("{} copies", copies.len()) }, when(l.taken)),
-            None if known => "Marquee copies them each time you finish playing.".into(),
-            None => "Marquee doesn't know where this game saves yet. Choose Copy saves now in the menu to point at the folder.".into(),
+            None if known => "Arcglow copies them each time you finish playing.".into(),
+            None => "Arcglow doesn't know where this game saves yet. Choose Copy saves now in the menu to point at the folder.".into(),
         }.into());
         let b = BoostChoice::of(&self.db, g);
         p.set_boost(format!("{}{}", boost_words(&b), if g.boost.is_empty() { " These are your usual settings." } else { "" }).trim().into());
@@ -176,7 +176,7 @@ impl App {
         }).collect();
         have.sort_by_key(|h| std::cmp::Reverse(h.1.iter().map(|c| c.taken).max().unwrap_or(i64::MAX)));
         let total: i64 = have.iter().flat_map(|h| &h.1).map(|c| c.bytes).sum();
-        s.set_note(if total == 0 { "Marquee copies a game's saves each time you finish playing, so you can go back to any earlier point.".into() }
+        s.set_note(if total == 0 { "Arcglow copies a game's saves each time you finish playing, so you can go back to any earlier point.".into() }
             else { format!("Every copy is a point you can go back to. They take {} together.", disk::human(total as u64)) }.into());
         s.set_folder(saves::shared_folder(&self.db).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default().into());
         s.set_games(model(have.iter().map(|(g, l)| Row {
@@ -325,7 +325,7 @@ impl App {
         let s = self.ui.global::<Setup>();
         let g = |k: &str, d: &str| self.db.setting(k).unwrap_or_else(|| d.into());
         s.set_folders(model(self.db.folders().unwrap_or_default().into_iter().map(|f| {
-            let n = self.games.iter().filter(|g| g.is_local() && marquee_core::sys::proc::is_inside(&g.dir, &f.path)).count();
+            let n = self.games.iter().filter(|g| g.is_local() && arcglow_core::sys::proc::is_inside(&g.dir, &f.path)).count();
             Choice { id: f.id.to_string().into(), label: f.path.to_string_lossy().as_ref().into(), on: f.enabled,
                 note: if !f.path.is_dir() { "Not connected right now".into() } else if n == 1 { "1 game".into() } else { format!("{n} games") }.into(), ..Default::default() }
         }).collect()));
@@ -349,7 +349,7 @@ impl App {
         let at: i64 = g("knowledge-at", "0").parse().unwrap_or(0);
         s.set_knowledge(match (known.is_available(), at) {
             (false, _) => "Missing. Update to recognise more games and find their saves.".into(),
-            (true, 0) => "Names, programs and save locations of over 50,000 games. Came with Marquee.".into(),
+            (true, 0) => "Names, programs and save locations of over 50,000 games. Came with Arcglow.".into(),
             (true, t) => format!("Names, programs and save locations of over 50,000 games. Updated {}.", time::ago_within(t, now())),
         }.into());
         let on = self.db.flag("remote", false);
@@ -372,11 +372,11 @@ impl App {
 
 fn deals_art(url: &str) -> std::path::PathBuf {
     let h = url.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3));
-    marquee_core::sys::paths::home().join("cache").join(format!("offer-{h:016x}.jpg"))
+    arcglow_core::sys::paths::home().join("cache").join(format!("offer-{h:016x}.jpg"))
 }
 
 fn fetch_picture(url: &str) -> bool {
-    let Some(i) = marquee_core::net::bytes(url, 12 << 20).ok().and_then(|b| art::decode(&b)).and_then(|i| art::fill(&i, 480, 270, 0.35)) else { return false };
+    let Some(i) = arcglow_core::net::bytes(url, 12 << 20).ok().and_then(|b| art::decode(&b)).and_then(|i| art::fill(&i, 480, 270, 0.35)) else { return false };
     art::save_jpeg(&i, &deals_art(url), 86).is_ok()
 }
 

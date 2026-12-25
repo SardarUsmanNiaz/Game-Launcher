@@ -8,8 +8,8 @@ edition = "2021"
 publish = false
 
 [workspace.dependencies]
-marquee-sys = { path = "crates/sys" }
-marquee-core = { path = "crates/core" }
+arcglow-sys = { path = "crates/sys" }
+arcglow-core = { path = "crates/core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
@@ -21,7 +21,7 @@ panic = "abort"
 strip = true
 
 # Generated interface code: it decides what to draw, while Skia and the art code do the heavy work.
-[profile.release.package.marquee-app]
+[profile.release.package.arcglow-app]
 opt-level = 1
 codegen-units = 16
 
@@ -30,7 +30,7 @@ codegen-units = 16
 opt-level = 1
 debug = 0
 # Mostly generated interface code, which takes far longer to optimise than to run.
-[profile.dev.package.marquee-app]
+[profile.dev.package.arcglow-app]
 opt-level = 0
 [profile.dev.package."*"]
 opt-level = 3

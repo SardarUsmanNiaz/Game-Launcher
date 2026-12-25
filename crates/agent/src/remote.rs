@@ -3,7 +3,7 @@
 //! Anyone on the network can reach the port, so every request must carry the key
 //! from the QR code. It can list games, show covers and start a game. Nothing else.
 
-use marquee_sys::{ipc, paths, proc};
+use arcglow_sys::{ipc, paths, proc};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -92,7 +92,7 @@ fn serve(mut c: TcpStream, key: &str) -> std::io::Result<()> {
         return reply(&mut c, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes());
     }
     if !same(&q.key, key) {
-        return reply(&mut c, "403 Forbidden", "text/plain", b"Scan the code in Marquee again.");
+        return reply(&mut c, "403 Forbidden", "text/plain", b"Scan the code in Arcglow again.");
     }
     match (q.method.as_str(), q.path.as_str()) {
         ("GET", "/library") => {
@@ -100,7 +100,7 @@ fn serve(mut c: TcpStream, key: &str) -> std::io::Result<()> {
             reply(&mut c, "200 OK", "application/json", &body)
         }
         ("GET", "/now") => {
-            let game = std::fs::read_to_string(paths::heartbeat()).ok().and_then(|t| marquee_sys::tsv::parse(t.lines().next()?).into_iter().next());
+            let game = std::fs::read_to_string(paths::heartbeat()).ok().and_then(|t| arcglow_sys::tsv::parse(t.lines().next()?).into_iter().next());
             reply(&mut c, "200 OK", "text/plain; charset=utf-8", game.unwrap_or_default().as_bytes())
         }
         ("GET", p) if p.starts_with("/cover/") => {
@@ -142,8 +142,8 @@ mod tests {
 
     #[test]
     fn nothing_private_without_the_key() {
-        let dir = std::env::temp_dir().join(format!("marquee-remote-{}", std::process::id()));
-        std::env::set_var("MARQUEE_HOME", &dir);
+        let dir = std::env::temp_dir().join(format!("arcglow-remote-{}", std::process::id()));
+        std::env::set_var("ARCGLOW_HOME", &dir);
         std::fs::create_dir_all(dir.join("agent")).unwrap();
         std::fs::write(paths::remote_library(), r#"{"games":[{"id":1,"name":"Secret"}]}"#).unwrap();
         let s = Server::start(0, "goodkey".into(), false).unwrap();

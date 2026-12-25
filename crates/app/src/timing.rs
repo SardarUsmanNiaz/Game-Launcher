@@ -1,4 +1,4 @@
-//! Honest start-up numbers. With `MARQUEE_TIMING` set to a file, notes when each step was done,
+//! Honest start-up numbers. With `ARCGLOW_TIMING` set to a file, notes when each step was done,
 //! counted from the moment Windows created the process.
 
 use std::cell::Cell;
@@ -10,11 +10,11 @@ thread_local! {
 }
 
 pub fn on() -> bool {
-    std::env::var_os("MARQUEE_TIMING").is_some()
+    std::env::var_os("ARCGLOW_TIMING").is_some()
 }
 
 pub fn mark(step: &str) {
-    let Some(f) = std::env::var_os("MARQUEE_TIMING") else { return };
+    let Some(f) = std::env::var_os("ARCGLOW_TIMING") else { return };
     use windows_sys::Win32::Foundation::FILETIME;
     use windows_sys::Win32::System::SystemInformation::GetSystemTimePreciseAsFileTime;
     use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
@@ -33,7 +33,7 @@ pub fn mark(step: &str) {
 
 /// How long something took, in milliseconds.
 pub fn took(step: &str, ms: f64) {
-    if let Some(mut f) = std::env::var_os("MARQUEE_TIMING").and_then(|f| std::fs::OpenOptions::new().append(true).create(true).open(f).ok()) {
+    if let Some(mut f) = std::env::var_os("ARCGLOW_TIMING").and_then(|f| std::fs::OpenOptions::new().append(true).create(true).open(f).ok()) {
         let _ = writeln!(f, "{ms:.2}\ttook: {step}");
     }
 }

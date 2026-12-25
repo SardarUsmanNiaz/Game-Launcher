@@ -1,17 +1,14 @@
-<p align="center"><img src="assets/marquee-256.png" width="96" alt=""></p>
+![Arcglow. Every game on your PC, lit up.](docs/images/banner.png)
 
-<h1 align="center">Marquee</h1>
+Arcglow is a game launcher for Windows. It shows every game on your PC in one place, whether it came from a store or just sits in a folder. It opens in a blink and gets out of the way while you play.
 
-<p align="center">Every game on your PC in one place, whether it came from a store or just sits in a folder.<br>
-Opens in a blink, gets out of the way while you play.</p>
-
-![Marquee's library, lit by the selected game](docs/images/library.jpg)
+![Arcglow's library, lit by the selected game](docs/images/library.jpg)
 
 ## What makes it different
 
-**It finds games that no store knows about.** Point Marquee at a folder and it works out which subfolders are games, which program starts each one, what the game is really called, and fetches its cover and description. Correct it once and it remembers.
+**It finds games that no store knows about.** Point Arcglow at a folder and it works out which subfolders are games, which program starts each one, what the game is really called, and fetches its cover and description. Correct it once and it remembers.
 
-**It uses next to nothing.** When a game starts, Marquee closes. A helper of about 1 MB counts your play time and brings Marquee back when you quit.
+**It uses next to nothing.** When a game starts, Arcglow closes. A helper of about 1 MB counts your play time and brings Arcglow back when you quit.
 
 **It never touches your games' memory.** No overlay, no injection, so anti-cheat has nothing to complain about.
 
@@ -53,13 +50,13 @@ Measured on a Ryzen 5 5600X with a solid-state drive. [Progress](docs/PROGRESS.m
 
 Build it yourself (below), or run the installer if you were given one. It installs for your account only and needs no administrator rights. The portable version keeps everything in its own folder.
 
-Marquee needs Windows 10 (1809) or Windows 11, 64-bit. The installer isn't signed, so Windows may ask whether you trust it.
+Arcglow needs Windows 10 (1809) or Windows 11, 64-bit. The installer isn't signed, so Windows may ask whether you trust it.
 
 ## Privacy
 
 There's no account and no tracking. Your library is one folder on your PC.
 
-Marquee sends the names of your games to Steam's public store to get covers and descriptions, and your Windows region to get prices in the right currency. Giveaways come from Epic Games and GamerPower. You can turn all of it off under Settings, Privacy and data. Everything already fetched keeps working offline.
+Arcglow sends the names of your games to Steam's public store to get covers and descriptions, and your Windows region to get prices in the right currency. Giveaways come from Epic Games and GamerPower. You can turn all of it off under Settings, Privacy and data. Everything already fetched keeps working offline.
 
 ## Keyboard
 
@@ -88,10 +85,10 @@ This builds everything, compiles the database of known games, and puts the insta
 To look around without touching your own library:
 
 ```powershell
-$env:MARQUEE_HOME = "C:\demo\home"
-cargo run --release -p marquee-cli -- demo C:\demo\Games
-$env:MARQUEE_PRETEND_STORES = "C:\demo\home\stores.tsv"
-cargo run --release -p marquee-app
+$env:ARCGLOW_HOME = "C:\demo\home"
+cargo run --release -p arcglow-cli -- demo C:\demo\Games
+$env:ARCGLOW_PRETEND_STORES = "C:\demo\home\stores.tsv"
+cargo run --release -p arcglow-app
 ```
 
 | Folder | What's inside |
@@ -102,4 +99,4 @@ cargo run --release -p marquee-app
 | `crates/app` | The interface, made with [Slint](https://slint.dev) |
 | `crates/cli` | Command-line tools for testing |
 
-[Decisions](docs/DECISIONS.md) explains why things are the way they are. [Progress](docs/PROGRESS.md) lists what's done, how it was tested, and what hasn't been. [Third-party work](THIRD-PARTY.md) lists what Marquee is built on.
+[Decisions](docs/DECISIONS.md) explains why things are the way they are. [Brand](docs/BRAND.md) covers the name, the logo and the colours. [Progress](docs/PROGRESS.md) lists what's done, how it was tested, and what hasn't been. [Third-party work](THIRD-PARTY.md) lists what Arcglow is built on.

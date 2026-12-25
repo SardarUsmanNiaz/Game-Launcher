@@ -2,9 +2,9 @@
 
 use crate::app::{self, App};
 use crate::*;
-use marquee_core::db::{Db, Game, Presence};
-use marquee_core::launch;
-use marquee_core::sys::now;
+use arcglow_core::db::{Db, Game, Presence};
+use arcglow_core::launch;
+use arcglow_core::sys::now;
 use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
 use slint::{ComponentHandle, Image};
 use std::cell::{Cell, RefCell};
@@ -30,7 +30,7 @@ impl Bar {
         let look = w.global::<Look>();
         // Lit by whatever was played last.
         if let Some(g) = games.iter().max_by_key(|g| g.last_played) {
-            let t = marquee_core::art::tones(covers::accent(g), black);
+            let t = arcglow_core::art::tones(covers::accent(g), black);
             let c = |c: [u8; 3]| slint::Color::from_rgb_u8(c[0], c[1], c[2]);
             look.set_floor(c(t.floor));
             look.set_raised(c(t.raised));

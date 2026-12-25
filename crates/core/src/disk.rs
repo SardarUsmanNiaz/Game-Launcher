@@ -121,7 +121,7 @@ fn solid_state(root: &Path) -> Option<bool> {
 pub fn check_removable(g: &Game, all: &[Game], scan_folders: &[PathBuf]) -> Result<PathBuf, String> {
     let d = &g.dir;
     if d.as_os_str().is_empty() || !d.is_absolute() {
-        return Err("Marquee doesn't know where this game is stored.".into());
+        return Err("Arcglow doesn't know where this game is stored.".into());
     }
     if d.components().any(|c| matches!(c, std::path::Component::ParentDir | std::path::Component::CurDir)) {
         return Err("The game's folder path isn't a plain path, so nothing was removed.".into());
@@ -141,12 +141,12 @@ pub fn check_removable(g: &Game, all: &[Game], scan_folders: &[PathBuf]) -> Resu
         at(other) || at(&proc::real(other))
     };
     if windows::is_unsafe(d) || windows::is_unsafe(&real) {
-        return Err(format!("{} is a system or personal folder. Marquee never removes those.", d.display()));
+        return Err(format!("{} is a system or personal folder. Arcglow never removes those.", d.display()));
     }
     let home = crate::sys::paths::home();
     let ours = [crate::sys::paths::exe_dir(), home];
     if ours.iter().any(|o| covers(o)) {
-        return Err("That folder holds Marquee itself.".into());
+        return Err("That folder holds Arcglow itself.".into());
     }
     if scan_folders.iter().any(|f| covers(f)) {
         return Err(format!("{} is one of your games folders, not a single game.", d.display()));

@@ -1,5 +1,5 @@
 import { Look } from "theme.slint";
-import { Icon, T, Title, IconButton, Field, FocusRing } from "parts.slint";
+import { Icon, T, Title, IconButton, Field, FocusRing, Symbol } from "parts.slint";
 import { Ask, Card, Choice, Column, Couch, Do, DriveInfo, Free, Icons, Lib, Lit, Menu, Offer, Page, Recap, Row, Saves, Setup, Shell, Store, Welcome } from "data.slint";
 import { LibraryPage } from "library.slint";
 import { GamePage } from "game.slint";
@@ -48,6 +48,7 @@ component TopBar inherits Rectangle {
     HorizontalLayout {
         padding-left: Look.gutter - 14px; spacing: 2px;
         if Shell.page == "game": VerticalLayout { alignment: center; padding-right: 6px; IconButton { size: 36px; bare: true; icon: @image-url("icons/caret-left.svg"); label: "Back to the library"; clicked => { Do.act("back", ""); } } }
+        if Shell.page != "game": VerticalLayout { alignment: center; padding-right: 8px; Symbol { size: 30px; arc: Look.light; door: Look.ink; } }
         VerticalLayout { alignment: center; Tab { text: "Library"; page: "library"; } }
         VerticalLayout { alignment: center; Tab { text: "Saves"; page: "saves"; } }
         VerticalLayout { alignment: center; Tab { text: "Storage"; page: "storage"; } }
@@ -84,8 +85,8 @@ component TopBar inherits Rectangle {
 }
 
 export component MainWindow inherits Window {
-    title: "Marquee";
-    icon: @image-url("../../../assets/marquee-256.png");
+    title: "Arcglow";
+    icon: @image-url("../../../assets/arcglow-256.png");
     no-frame: true;
     resize-border-width: Shell.maximized || Shell.page == "couch" ? 0px : 6px;
     background: Look.floor;

@@ -1,5 +1,5 @@
 import { Look } from "theme.slint";
-import { Icon, T, Title, LitButton, QuietButton, Toggle, Scroll } from "parts.slint";
+import { Icon, T, Title, LitButton, QuietButton, Toggle, Scroll, Symbol } from "parts.slint";
 import { Do, Icons, Lib, Welcome } from "data.slint";
 
 // First start. The games themselves are the greeting: covers arrive while the PC is searched.
@@ -31,6 +31,12 @@ export component WelcomePage inherits Rectangle {
     // Keeps the window buttons readable over any poster.
     Rectangle { y: 0; height: 96px; background: @linear-gradient(180deg, Look.floor 0%, Look.floor.with-alpha(0.7) 40%, transparent 100%); }
     Rectangle { background: @linear-gradient(0deg, Look.floor 0%, transparent 32%); }
+
+    HorizontalLayout {
+        x: 72px; y: 56px; height: 40px; spacing: 10px; alignment: start;
+        Symbol { size: 40px; }
+        Title { text: "arcglow"; font-size: 25px; vertical-alignment: center; }
+    }
 
     VerticalLayout {
         x: 72px; width: root.words; y: 0; height: root.height; alignment: center; spacing: 18px;

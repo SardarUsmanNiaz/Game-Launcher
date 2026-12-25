@@ -1,4 +1,4 @@
-//! The part of Marquee that stays while you play.
+//! The part of Arcglow that stays while you play.
 //!
 //! It sleeps until Windows tells it something: a different window came to the
 //! front, a game exited, the hotkey was pressed. There is no polling loop except
@@ -8,8 +8,8 @@
 mod remote;
 mod tracker;
 
-use marquee_sys::proc::{self, Watched};
-use marquee_sys::{boost, files, ipc, now, paths, tsv, wide, APP_NAME};
+use arcglow_sys::proc::{self, Watched};
+use arcglow_sys::{boost, files, ipc, now, paths, tsv, wide, APP_NAME};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use tracker::{is_helper, Event, Tracker, TOO_SHORT};
@@ -83,7 +83,7 @@ impl Agent {
             self.server = None;
             let key = get("remote-key");
             if get("remote") == "1" && key.len() >= 16 {
-                self.server = remote::Server::start(get("remote-port").parse().unwrap_or(47820), key, std::env::var_os("MARQUEE_REMOTE_LOCAL").is_none()).ok();
+                self.server = remote::Server::start(get("remote-port").parse().unwrap_or(47820), key, std::env::var_os("ARCGLOW_REMOTE_LOCAL").is_none()).ok();
             }
             self.server_config = wanted;
         }
@@ -264,7 +264,7 @@ fn tray_icon(hwnd: HWND, show: bool) {
 fn menu(hwnd: HWND) {
     unsafe {
         let m = CreatePopupMenu();
-        for (id, t) in [(1, "Open Marquee"), (2, "Quick launch"), (0, ""), (3, "Quit")] {
+        for (id, t) in [(1, "Open Arcglow"), (2, "Quick launch"), (0, ""), (3, "Quit")] {
             AppendMenuW(m, if id == 0 { MF_SEPARATOR } else { MF_STRING }, id, wide(t).as_ptr());
         }
         let mut p = POINT { x: 0, y: 0 };
@@ -359,6 +359,7 @@ fn main() {
         ipc::send(&["quit"]);
         return;
     }
+    paths::settle_in();
     let Some(_only) = ipc::own_signal("AgentRunning") else { return };
     recover();
     // A leftover file means the PC went down before Boost could tidy up.

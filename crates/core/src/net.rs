@@ -13,7 +13,7 @@ fn agent() -> &'static ureq::Agent {
         ureq::Agent::config_builder()
             .timeout_connect(Some(Duration::from_secs(8)))
             .timeout_global(Some(Duration::from_secs(60)))
-            .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Marquee/1.0")
+            .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Arcglow/1.0")
             .tls_config(ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::NativeTls).root_certs(ureq::tls::RootCerts::PlatformVerifier).build())
             .build()
             .into()

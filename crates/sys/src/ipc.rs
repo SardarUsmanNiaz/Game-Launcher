@@ -8,8 +8,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, SendMessageTimeoutW, HWND_MESSAGE, SMTO_ABORTIFHUNG, WM_COPYDATA,
 };
 
-pub const AGENT_EXE: &str = "marquee-agent.exe";
-pub const APP_EXE: &str = "marquee.exe";
+pub const AGENT_EXE: &str = "arcglow-agent.exe";
+pub const APP_EXE: &str = "arcglow.exe";
 
 /// Names are tied to the data folder, so a test run never talks to the real one.
 pub fn scoped(name: &str) -> String {
@@ -17,7 +17,7 @@ pub fn scoped(name: &str) -> String {
     for b in paths::home().to_string_lossy().to_lowercase().bytes() {
         h = (h ^ b as u64).wrapping_mul(0x100000001b3);
     }
-    format!("Marquee.{name}.{h:016x}")
+    format!("Arcglow.{name}.{h:016x}")
 }
 
 pub fn agent_window() -> Option<HWND> {

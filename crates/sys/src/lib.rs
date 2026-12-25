@@ -15,7 +15,7 @@ pub mod tsv;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Display name of the product. Change it here and nowhere else.
-pub const APP_NAME: &str = "Marquee";
+pub const APP_NAME: &str = "Arcglow";
 
 pub fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)

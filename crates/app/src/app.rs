@@ -4,10 +4,10 @@ use crate::covers::{self, Cache, Hero, HeroWant, Key, Pixels, Want, Workers};
 use crate::sheets::Sheet;
 use crate::view::{self, Sort, View};
 use crate::*;
-use marquee_core::db::{Db, Game, Presence};
-use marquee_core::storage::Progress;
-use marquee_core::sys::{ipc, now, paths, tsv};
-use marquee_core::{library, names, time};
+use arcglow_core::db::{Db, Game, Presence};
+use arcglow_core::storage::Progress;
+use arcglow_core::sys::{ipc, now, paths, tsv};
+use arcglow_core::{library, names, time};
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -103,7 +103,7 @@ pub struct App {
     pub fetching: usize,
     pub scanning: bool,
     pub rescan_again: bool,
-    pub watch: Option<marquee_core::watch::Watch>,
+    pub watch: Option<arcglow_core::watch::Watch>,
     pub recap_card: Option<image::RgbImage>,
     pub recap_year: i64,
     pub saves_open: Option<i64>,
@@ -282,7 +282,7 @@ impl App {
         lib.set_cover_h(self.cover_px as f32 * 1.5 / s);
         lib.set_cell_w(self.cell_px.0 as f32 / s);
         lib.set_cell_h(self.cell_px.1 as f32 / s);
-        lib.set_margin((marquee_core::art::COVER_MARGIN * s).round() / s);
+        lib.set_margin((arcglow_core::art::COVER_MARGIN * s).round() / s);
         let rows = (h * s / self.cell_px.1 as f32).ceil() as usize + 1;
         let slots = rows * self.cols;
         // Everything in view and one row in reserve.
@@ -615,7 +615,7 @@ impl App {
         let c = self.ui.global::<Couch>();
         c.set_cover_w(px as f32 / s);
         c.set_cover_h(px as f32 * 1.5 / s);
-        c.set_margin((marquee_core::art::COVER_MARGIN * s).round() / s);
+        c.set_margin((arcglow_core::art::COVER_MARGIN * s).round() / s);
         c.set_total(self.shown.len() as i32);
         let shelf = view::chips(&self.games, &self.db.collections().unwrap_or_default()).into_iter().find(|x| x.0 == self.view.chip).map(|x| x.1);
         c.set_shelf(shelf.unwrap_or_else(|| "All games".into()).into());
@@ -745,9 +745,9 @@ impl App {
             ("remote", on("remote", false)), ("remote-key", g("remote-key")), ("remote-port", "47820".into()),
         ];
         let t: String = rows.iter().map(|(k, v)| tsv::line(&[k, v]) + "\n").collect();
-        let _ = marquee_core::sys::files::write_atomic(&paths::agent_config(), t.as_bytes());
+        let _ = arcglow_core::sys::files::write_atomic(&paths::agent_config(), t.as_bytes());
         if self.db.flag("remote", false) {
-            let _ = marquee_core::remote::export(&self.db);
+            let _ = arcglow_core::remote::export(&self.db);
         }
         std::thread::spawn(|| {
             // Finding out where folder links lead touches the disk.

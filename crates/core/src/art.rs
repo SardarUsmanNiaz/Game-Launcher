@@ -9,7 +9,7 @@ use image::{RgbImage, RgbaImage};
 use std::path::{Path, PathBuf};
 
 pub fn dir() -> PathBuf {
-    marquee_sys::paths::art()
+    arcglow_sys::paths::art()
 }
 pub fn cover(id: i64) -> PathBuf {
     dir().join(format!("{id}-cover.jpg"))
@@ -69,7 +69,7 @@ pub fn fit_rgba(src: &RgbaImage, w: u32, h: u32) -> Option<RgbaImage> {
 pub fn save_jpeg(img: &RgbImage, to: &Path, quality: u8) -> std::io::Result<()> {
     let mut b = Vec::new();
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut b, quality).encode_image(img).map_err(std::io::Error::other)?;
-    marquee_sys::files::write_atomic(to, &b)
+    arcglow_sys::files::write_atomic(to, &b)
 }
 
 /// Store a cover, plus the small copy a paired phone uses.
@@ -101,7 +101,7 @@ pub fn store_logo(id: i64, bytes: &[u8]) -> std::io::Result<()> {
     let cut = if cut.width() > 900 || cut.height() > 420 { fit_rgba(&cut, 900, 420).unwrap_or(cut) } else { cut };
     let mut b = std::io::Cursor::new(Vec::new());
     cut.write_to(&mut b, image::ImageFormat::Png).map_err(std::io::Error::other)?;
-    marquee_sys::files::write_atomic(&logo(id), b.get_ref())
+    arcglow_sys::files::write_atomic(&logo(id), b.get_ref())
 }
 
 pub fn remove(id: i64) {

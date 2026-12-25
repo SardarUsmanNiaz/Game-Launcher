@@ -5,10 +5,10 @@ use crate::pad::Button;
 use crate::sheets::Kind;
 use crate::view::{self, Sort, View};
 use crate::*;
-use marquee_core::db::{Presence, Status};
-use marquee_core::detect::{windows as win, Source};
-use marquee_core::sys::{now, paths, proc};
-use marquee_core::{deals, disk, meta, saves};
+use arcglow_core::db::{Presence, Status};
+use arcglow_core::detect::{windows as win, Source};
+use arcglow_core::sys::{now, paths, proc};
+use arcglow_core::{deals, disk, meta, saves};
 use slint::platform::Key;
 use slint::{ComponentHandle, Model};
 use std::path::PathBuf;
@@ -339,7 +339,7 @@ impl App {
                 let _ = self.db.remove_folder(id);
                 self.fill_settings();
                 self.start_watching();
-                self.toast("Marquee stopped looking there. Games already found stay in your library.");
+                self.toast("Arcglow stopped looking there. Games already found stay in your library.");
             }
             "rescan" => self.rescan(true),
             "shortcuts" => self.import_shortcuts(),

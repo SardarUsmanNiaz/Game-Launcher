@@ -1,9 +1,9 @@
 //! Which games are shown, and in what order.
 
-use marquee_core::db::{Collection, Game, Presence, Status};
-use marquee_core::detect::Source;
-use marquee_core::names;
-use marquee_core::sys::now;
+use arcglow_core::db::{Collection, Game, Presence, Status};
+use arcglow_core::detect::Source;
+use arcglow_core::names;
+use arcglow_core::sys::now;
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
@@ -142,7 +142,7 @@ pub fn sources(games: &[Game]) -> Vec<(Source, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use marquee_core::db::Db;
+    use arcglow_core::db::Db;
 
     fn library(n: usize) -> (Vec<Game>, Vec<(Vec<String>, String)>) {
         let d = Db::memory().unwrap();

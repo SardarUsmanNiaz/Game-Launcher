@@ -6,7 +6,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, Priv
 
 /// Plain (not premultiplied) RGBA, square.
 pub fn extract(exe: &Path, size: i32) -> Option<image::RgbaImage> {
-    let w = marquee_sys::wide(exe);
+    let w = arcglow_sys::wide(exe);
     if w.len() > 260 {
         return None;
     }

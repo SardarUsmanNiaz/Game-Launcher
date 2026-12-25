@@ -3,11 +3,11 @@
 use crate::app::{job, post, App, LongJob};
 use crate::sheets::open_db;
 use crate::*;
-use marquee_core::db::{Game, Presence};
-use marquee_core::knowledge::Knowledge;
-use marquee_core::storage::Progress;
-use marquee_core::sys::{now, paths};
-use marquee_core::{deals, detect, disk, launch, library, meta, net, saves, scan, storage, watch};
+use arcglow_core::db::{Game, Presence};
+use arcglow_core::knowledge::Knowledge;
+use arcglow_core::storage::Progress;
+use arcglow_core::sys::{now, paths};
+use arcglow_core::{deals, detect, disk, launch, library, meta, net, saves, scan, storage, watch};
 use slint::{ComponentHandle, Model};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -87,7 +87,7 @@ impl App {
                     crate::timing::took("looking through every folder again", began.elapsed().as_secs_f64() * 1000.0);
                     a.time_search();
                 }
-                let Some(ch) = r else { return a.oops("The library couldn't be read. Is another copy of Marquee using it?") };
+                let Some(ch) = r else { return a.oops("The library couldn't be read. Is another copy of Arcglow using it?") };
                 if !ch.is_empty() {
                     a.reload();
                     a.tell_agent();
@@ -159,7 +159,7 @@ impl App {
                 let kb = Knowledge::open_default();
                 let known: Vec<PathBuf> = db.games().ok()?.into_iter().filter(|g| g.presence == Presence::Installed).map(|g| g.dir).collect();
                 let all = detect::steam::root().map(|r| detect::steam::shortcuts(&r)).unwrap_or_default();
-                let fresh: Vec<_> = all.iter().filter(|s| !known.iter().any(|k| marquee_core::sys::proc::is_inside(&s.exe, k))).collect();
+                let fresh: Vec<_> = all.iter().filter(|s| !known.iter().any(|k| arcglow_core::sys::proc::is_inside(&s.exe, k))).collect();
                 let mut n = 0;
                 for s in &fresh {
                     if let Ok(id) = library::add_program(&mut db, &s.exe, &kb) {
@@ -399,7 +399,7 @@ impl App {
             },
             move |a, r| {
                 let text = match &r {
-                    Ok(None) => "Marquee doesn't know where this game keeps its saves".to_string(),
+                    Ok(None) => "Arcglow doesn't know where this game keeps its saves".to_string(),
                     Ok(Some(None)) => "Nothing changed since the last copy".into(),
                     Ok(Some(Some(1))) => "Copied 1 file".into(),
                     Ok(Some(Some(n))) => format!("Copied {n} files"),
@@ -525,7 +525,7 @@ impl App {
             move || {
                 let db = open_db().ok_or("The library couldn't be opened.")?;
                 let r = storage::move_to(&db, &g, &all, &folders, &to, &p);
-                if r.is_ok() && !folders.iter().any(|f| detect::same_dir(f, &to) || marquee_core::sys::proc::is_inside(&to, f)) {
+                if r.is_ok() && !folders.iter().any(|f| detect::same_dir(f, &to) || arcglow_core::sys::proc::is_inside(&to, f)) {
                     let _ = db.add_folder(&to);
                 }
                 r
@@ -621,9 +621,9 @@ impl App {
         self.busy("Updating game knowledge", -1.0);
         job(
             || {
-                let b = net::bytes(marquee_core::knowledge::MANIFEST_URL, 80 << 20)?;
+                let b = net::bytes(arcglow_core::knowledge::MANIFEST_URL, 80 << 20)?;
                 let tmp = paths::knowledge_db().with_extension("new");
-                let n = marquee_core::knowledge::build(std::io::Cursor::new(b), &tmp).map_err(|e| e.to_string())?;
+                let n = arcglow_core::knowledge::build(std::io::Cursor::new(b), &tmp).map_err(|e| e.to_string())?;
                 if n < 10_000 {
                     let _ = std::fs::remove_file(&tmp);
                     return Err("the download was incomplete".to_string());
@@ -637,7 +637,7 @@ impl App {
                     Ok(n) => {
                         let _ = a.db.put("knowledge-at", &now().to_string());
                         a.fill_settings();
-                        a.toast(format!("Marquee now knows {n} games"));
+                        a.toast(format!("Arcglow now knows {n} games"));
                         a.rescan(false);
                     }
                     Err(e) => a.oops(format!("Couldn't update: {e}")),
@@ -659,7 +659,7 @@ impl App {
             let n = stores.len();
             post(move |a| a.ui.global::<Welcome>().set_found(n as i32));
             let dirs: Vec<PathBuf> = stores.iter().map(|s| s.dir.clone()).collect();
-            let claimed = |p: &Path| dirs.iter().any(|d| detect::same_dir(d, p) || marquee_core::sys::proc::is_inside(p, d));
+            let claimed = |p: &Path| dirs.iter().any(|d| detect::same_dir(d, p) || arcglow_core::sys::proc::is_inside(p, d));
             let folders = detect::windows::suggest_folders(&claimed, &kb);
             let mut found: Vec<(PathBuf, usize)> = Vec::new();
             let mut total = n;
@@ -684,9 +684,9 @@ impl App {
                 let n = a.games.len();
                 let w = a.ui.global::<Welcome>();
                 w.set_found(n as i32);
-                w.set_note(if n == 0 { "Nothing turned up by itself. Add the folder your games are in, or install something from a store and Marquee will notice." }
+                w.set_note(if n == 0 { "Nothing turned up by itself. Add the folder your games are in, or install something from a store and Arcglow will notice." }
                     else if found.is_empty() { "New games from your stores appear by themselves. Do you keep games in a folder of their own too? Add it." }
-                    else { "Marquee will keep an eye on these folders. Turn off any that aren't for games." }.into());
+                    else { "Arcglow will keep an eye on these folders. Turn off any that aren't for games." }.into());
                 w.set_folders(app::model(found.into_iter().map(|(p, n)| Choice {
                     id: p.to_string_lossy().as_ref().into(), label: p.to_string_lossy().as_ref().into(), note: if n == 1 { "1 game".into() } else { format!("{n} games").into() }, on: true, ..Default::default()
                 }).collect()));
@@ -714,7 +714,7 @@ impl App {
         let off: Vec<PathBuf> = self.ui.global::<Welcome>().get_folders().iter().filter(|c| !c.on).map(|c| PathBuf::from(c.id.as_str())).collect();
         for f in self.db.folders().unwrap_or_default().into_iter().filter(|f| off.iter().any(|o| detect::same_dir(o, &f.path))) {
             let _ = self.db.remove_folder(f.id);
-            for g in self.games.iter().filter(|g| g.is_local() && marquee_core::sys::proc::is_inside(&g.dir, &f.path)) {
+            for g in self.games.iter().filter(|g| g.is_local() && arcglow_core::sys::proc::is_inside(&g.dir, &f.path)) {
                 let _ = self.db.forget(g.id, false);
             }
         }

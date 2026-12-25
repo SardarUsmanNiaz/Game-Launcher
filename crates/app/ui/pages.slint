@@ -1,5 +1,5 @@
 import { Look } from "theme.slint";
-import { Icon, T, Title, LitButton, QuietButton, IconButton, Chip, Field, Toggle, Scroll, Separator, Bar, FocusRing } from "parts.slint";
+import { Icon, T, Title, LitButton, QuietButton, IconButton, Chip, Field, Toggle, Scroll, Separator, Bar, FocusRing, Symbol } from "parts.slint";
 import { Choice, Do, DriveInfo, Free, Icons, Offer, Recap, Row, Saves, Setup, Shell, Store } from "data.slint";
 import { Columns, Ranked } from "charts.slint";
 import { AboutSlint } from "std-widgets.slint";
@@ -170,7 +170,7 @@ export component RecapPage inherits Rectangle {
                 spacing: 6px; alignment: start;
                 if Recap.years.length > 1: HorizontalLayout { spacing: 4px; for y in Recap.years: Chip { text: y.label; on: y.on; clicked => { Do.act("recap-year", y.id); } } }
             }
-            if !Recap.any: PageHead { title: "Your year starts now"; text: "Play something. Marquee counts the hours from here on, and this page turns them into a year worth looking back on."; }
+            if !Recap.any: PageHead { title: "Your year starts now"; text: "Play something. Arcglow counts the hours from here on, and this page turns them into a year worth looking back on."; }
             if Recap.any: VerticalLayout {
                 spacing: 6px; alignment: start;
                 T { text: "Your \{Recap.year} in games"; font-size: 18px; font-weight: 600; }
@@ -252,7 +252,7 @@ export component FreePage inherits Rectangle {
             VerticalLayout {
                 spacing: 18px; alignment: start;
                 HorizontalLayout { height: 40px; spacing: 12px; Heading { text: "Your wishlist"; horizontal-stretch: 1; } QuietButton { text: "Add a game"; icon: Icons.of("plus"); has-icon: true; clicked => { Do.act("wish-add", ""); } } }
-                if Free.wishes.length == 0: T { color: Look.dim; wrap: word-wrap; text: "Add games you want, and Marquee shows here when their price drops."; }
+                if Free.wishes.length == 0: T { color: Look.dim; wrap: word-wrap; text: "Add games you want, and Arcglow shows here when their price drops."; }
                 if Free.wishes.length > 0: Offers { list: Free.wishes; act: "wish-open"; removable: true; }
             }
         }
@@ -345,14 +345,14 @@ export component SettingsPage inherits Rectangle {
                 Setting { label: "Names under covers"; Toggle { on: Setup.captions; label: "Names under covers"; toggled(v) => { Do.act("set-captions", v ? "1" : "0"); } } }
                 Setting { label: "Less motion"; note: "Follows Windows unless you turn it on here."; Toggle { on: Setup.calm; label: "Less motion"; toggled(v) => { Do.act("set-calm", v ? "1" : "0"); } } }
                 Setting {
-                    label: "Drawing"; note: Setup.render-changed ? "Restart Marquee to use this." : "Light uses the least memory. Graphics card is smoother on fast or very large screens and uses about 100 MB more.";
+                    label: "Drawing"; note: Setup.render-changed ? "Restart Arcglow to use this." : "Light uses the least memory. Graphics card is smoother on fast or very large screens and uses about 100 MB more.";
                     if Setup.render-changed: QuietButton { height: 34px; text: "Restart"; clicked => { Do.act("restart", ""); } }
                     Pick { act: "set-render"; value: Setup.render; options: [{ id: "light", label: "Light" }, { id: "gpu", label: "Graphics card" }]; }
                 }
             }
             if Setup.section == "play": Section {
                 title: "Playing";
-                Setting { label: "When a game starts"; note: "Closing gives the game all of your memory. Marquee comes back by itself when you're done."; Pick { act: "set-after"; value: Setup.after; options: [{ id: "close", label: "Close" }, { id: "minimize", label: "Minimize" }, { id: "stay", label: "Stay open" }]; } }
+                Setting { label: "When a game starts"; note: "Closing gives the game all of your memory. Arcglow comes back by itself when you're done."; Pick { act: "set-after"; value: Setup.after; options: [{ id: "close", label: "Close" }, { id: "minimize", label: "Minimize" }, { id: "stay", label: "Stay open" }]; } }
                 Setting { label: "Boost for every game"; note: Setup.boost; QuietButton { height: 34px; text: "Change"; clicked => { Do.act("boost", ""); } } }
                 Setting {
                     label: "Quick launch shortcut"; note: Setup.catching ? "Press the keys you want. Escape cancels." : "Opens a search bar over anything on your desktop.";
@@ -388,15 +388,20 @@ export component SettingsPage inherits Rectangle {
                 Setting { label: "Couch mode"; note: "A full-screen view for a controller or a TV. F11 opens it from anywhere."; QuietButton { height: 34px; text: "Open"; clicked => { Do.act("couch", ""); } } }
             }
             if Setup.section == "privacy": Section {
-                title: "Privacy and data"; text: "Marquee has no account, no ads and no tracking. Your library lives in one folder on this PC.";
+                title: "Privacy and data"; text: "Arcglow has no account, no ads and no tracking. Your library lives in one folder on this PC.";
                 Setting { label: "Look up games online"; note: "Sends game names to Steam's public store to get descriptions and covers. Nothing about you is sent. Free games and prices come from Epic, GamerPower and Steam."; Toggle { on: Setup.online; label: "Look up games online"; toggled(v) => { Do.act("set-online", v ? "1" : "0"); } } }
                 Setting { label: "Your data"; note: Setup.data; QuietButton { height: 34px; text: "Open folder"; clicked => { Do.act("open-path", Setup.data); } } }
                 Setting { label: "Get all descriptions and covers again"; note: "Covers you chose yourself stay."; QuietButton { height: 34px; text: "Refresh"; clicked => { Do.act("refresh-all", ""); } } }
             }
             if Setup.section == "about": Section {
-                title: "Marquee"; text: "Version \{Shell.version}";
+                title: "About"; text: "";
+                HorizontalLayout {
+                    padding-top: 6px; padding-bottom: 26px; spacing: 20px; alignment: start;
+                    Image { width: 88px; height: 88px; source: @image-url("../../../assets/arcglow-256.png"); accessible-role: image; accessible-label: "Arcglow"; }
+                    VerticalLayout { alignment: center; spacing: 4px; Title { text: "arcglow"; font-size: 38px; } T { text: "Version \{Shell.version}"; color: Look.dim; } }
+                }
                 Setting { label: "Save locations and game names"; note: "From the Ludusavi manifest and PCGamingWiki, MIT licence."; }
-                Setting { label: "Descriptions, covers and prices"; note: "From Steam's public store. Marquee isn't connected to Valve or any other store."; }
+                Setting { label: "Descriptions, covers and prices"; note: "From Steam's public store. Arcglow isn't connected to Valve or any other store."; }
                 Setting { label: "Giveaways"; note: "From Epic Games and GamerPower.com."; }
                 Setting { label: "Mona Sans and Phosphor icons"; note: "SIL Open Font License and MIT licence."; }
                 HorizontalLayout { padding-top: 28px; alignment: start; AboutSlint { width: 120px; height: 56px; } }

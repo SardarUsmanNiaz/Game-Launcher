@@ -134,7 +134,7 @@ pub fn tag_names() -> HashMap<u32, String> {
     match got {
         Some(m) if !m.is_empty() => {
             if let Ok(b) = serde_json::to_vec(&m) {
-                let _ = marquee_sys::files::write_atomic(&file, &b);
+                let _ = arcglow_sys::files::write_atomic(&file, &b);
             }
             m
         }
@@ -195,7 +195,7 @@ pub fn refresh(db: &Db, g: &Game, tags: &HashMap<u32, String>) -> NetResult<bool
         None => own_art(g),
     }
     finish_art(db, g).map_err(e)?;
-    db.set(g.id, "meta_at", marquee_sys::now()).map_err(e)?;
+    db.set(g.id, "meta_at", arcglow_sys::now()).map_err(e)?;
     Ok(true)
 }
 
@@ -280,7 +280,7 @@ fn finish_art(db: &Db, g: &Game) -> rusqlite::Result<()> {
 
 /// Use the player's own picture as the cover, and keep it when details refresh.
 pub fn set_cover(db: &Db, g: &Game, bytes: &[u8]) -> Result<(), String> {
-    let img = art::decode(bytes).ok_or("That file isn't a picture Marquee can read. JPG, PNG and WebP work.")?;
+    let img = art::decode(bytes).ok_or("That file isn't a picture Arcglow can read. JPG, PNG and WebP work.")?;
     art::store_cover(g.id, &img).map_err(|e| e.to_string())?;
     let _ = std::fs::write(art::dir().join(format!("{}-cover.custom", g.id)), b"");
     finish_art(db, g).map_err(|e| e.to_string())

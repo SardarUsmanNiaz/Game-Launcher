@@ -78,7 +78,7 @@ pub fn drives() -> Vec<PathBuf> {
         .filter(|i| bits & (1 << i) != 0)
         .map(|i| format!("{}:\\", (b'A' + i as u8) as char))
         // 3 is a fixed disk, 2 is removable. Network drives are left out: too slow to probe.
-        .filter(|d| matches!(unsafe { GetDriveTypeW(marquee_sys::wide(d).as_ptr()) }, 2 | 3))
+        .filter(|d| matches!(unsafe { GetDriveTypeW(arcglow_sys::wide(d).as_ptr()) }, 2 | 3))
         .map(PathBuf::from)
         .collect()
 }

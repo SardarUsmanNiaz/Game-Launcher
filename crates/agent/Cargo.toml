@@ -1,12 +1,12 @@
 [package]
-name = "marquee-agent"
+name = "arcglow-agent"
 description = "The tiny program that stays behind: playtime, hotkey, Boost restore and phone remote"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-marquee-sys.workspace = true
+arcglow-sys.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

@@ -1,5 +1,5 @@
 [package]
-name = "marquee-sys"
+name = "arcglow-sys"
 description = "Small Windows helpers shared by the app and the background agent. No heavy dependencies on purpose."
 version.workspace = true
 edition.workspace = true

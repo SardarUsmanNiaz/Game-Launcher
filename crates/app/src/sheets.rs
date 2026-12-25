@@ -2,11 +2,11 @@
 
 use crate::app::{job, model, App};
 use crate::*;
-use marquee_core::db::Db;
-use marquee_core::detect::windows as win;
-use marquee_core::launch::{self, BoostChoice};
-use marquee_core::sys::{boost, now};
-use marquee_core::{disk, knowledge::Knowledge, meta, scan, storage, time};
+use arcglow_core::db::Db;
+use arcglow_core::detect::windows as win;
+use arcglow_core::launch::{self, BoostChoice};
+use arcglow_core::sys::{boost, now};
+use arcglow_core::{disk, knowledge::Knowledge, meta, scan, storage, time};
 use slint::{ComponentHandle, Image, SharedString};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -126,7 +126,7 @@ impl App {
     pub fn ask_add(&mut self) {
         self.open_sheet(Kind::Add, Look {
             title: "Add games".into(),
-            text: "Store games show up by themselves. For everything else, point Marquee at it once.".into(),
+            text: "Store games show up by themselves. For everything else, point Arcglow at it once.".into(),
             choices: vec![
                 choice("folder", "A folder with games in it", "Everything inside is found now, and new games later", "folder-plus", false),
                 choice("program", "One game", "Choose the program that starts it", "plus", false),
@@ -213,7 +213,7 @@ impl App {
         if !g.is_local() {
             let s = g.source.label();
             self.open_sheet(Kind::Remove { game: id, forever: false, uninstaller: true }, Look {
-                title: format!("Uninstall {}?", g.name), text: format!("{s} looks after this game, so {s} removes it. Your play time and save copies stay in Marquee."),
+                title: format!("Uninstall {}?", g.name), text: format!("{s} looks after this game, so {s} removes it. Your play time and save copies stay in Arcglow."),
                 facts: vec![fact("Folder", g.dir.to_string_lossy())], yes: "Continue", ..Default::default()
             });
             return;
@@ -251,7 +251,7 @@ impl App {
         let Some(g) = self.game(id) else { return };
         let l = Look {
             title: format!("Leave {} out?", g.name),
-            text: "It disappears from Marquee with its play time and notes, and won't be found again. Nothing on your disk changes. You can bring it back under Settings, Games.".into(),
+            text: "It disappears from Arcglow with its play time and notes, and won't be found again. Nothing on your disk changes. You can bring it back under Settings, Games.".into(),
             facts: if g.playtime > 0 { vec![fact("Play time", time::length(g.playtime))] } else { vec![] }, yes: "Leave it out", danger: true, ..Default::default()
         };
         self.open_sheet(Kind::Forget(id), l);
@@ -272,7 +272,7 @@ impl App {
     pub fn draw_boost(&self) {
         let Some(Sheet { kind: Kind::Boost(_, b, _), .. }) = &self.sheet else { return };
         let mut c = vec![
-            choice("power", "Full power", if marquee_core::sys::power::high_performance_hurts(&marquee_core::sys::power::cpu_name()) { "Your processor is faster without it, so it's skipped" } else { "Uses Windows' high performance plan" }, "lightning", b.power),
+            choice("power", "Full power", if arcglow_core::sys::power::high_performance_hurts(&arcglow_core::sys::power::cpu_name()) { "Your processor is faster without it, so it's skipped" } else { "Uses Windows' high performance plan" }, "lightning", b.power),
             choice("slow", "Slow down background apps", "Voice chat, recording and audio apps keep full speed", "broom", b.slow),
             heading("Close while playing, then open again"),
         ];
@@ -326,7 +326,7 @@ impl App {
         }).collect();
         let field = home(&pick).to_string_lossy().to_string();
         self.open_sheet(Kind::Move { game: id, root: pick }, Look {
-            title: format!("Move {}", g.name), text: "Every file is copied and checked before the original is removed. Shortcuts outside Marquee will need updating.".into(),
+            title: format!("Move {}", g.name), text: "Every file is copied and checked before the original is removed. Shortcuts outside Arcglow will need updating.".into(),
             facts: if g.size > 0 { vec![fact("Size", disk::human(g.size as u64))] } else { vec![] }, choices, choices_label: "Drive", fields: vec![("Folder", "", field)], yes: "Move", ..Default::default()
         });
     }
@@ -365,23 +365,23 @@ impl App {
     }
 
     pub fn ask_restore(&mut self, copy: i64) {
-        let Ok(Some(s)) = marquee_core::saves::get(&self.db, copy) else { return };
+        let Ok(Some(s)) = arcglow_core::saves::get(&self.db, copy) else { return };
         let Some(g) = self.game(s.game) else { return };
         let l = Look {
             title: format!("Go back to {}?", when(s.taken)), text: format!("The saves {} uses now are copied first, so you can change your mind.", g.name),
-            facts: vec![fact("Saved on", if s.machine == marquee_core::saves::machine() { "This PC".into() } else { s.machine.clone() }), fact("Files", format!("{}, {}", s.files, disk::human(s.bytes as u64)))],
+            facts: vec![fact("Saved on", if s.machine == arcglow_core::saves::machine() { "This PC".into() } else { s.machine.clone() }), fact("Files", format!("{}, {}", s.files, disk::human(s.bytes as u64)))],
             yes: "Go back", ..Default::default()
         };
         self.open_sheet(Kind::Restore(copy), l);
     }
 
     pub fn ask_drop_copy(&mut self, copy: i64) {
-        let Ok(Some(s)) = marquee_core::saves::get(&self.db, copy) else { return };
+        let Ok(Some(s)) = arcglow_core::saves::get(&self.db, copy) else { return };
         self.open_sheet(Kind::DropCopy(copy), Look { title: "Delete this copy?".into(), text: format!("The copy from {} is gone for good after this. The game's current saves aren't touched.", when(s.taken)), yes: "Delete copy", danger: true, ..Default::default() });
     }
 
     pub fn ask_newer(&mut self, game: i64, copy: i64) {
-        let (Some(g), Ok(Some(s))) = (self.game(game), marquee_core::saves::get(&self.db, copy)) else { return };
+        let (Some(g), Ok(Some(s))) = (self.game(game), arcglow_core::saves::get(&self.db, copy)) else { return };
         let l = Look {
             title: format!("Newer saves for {}", g.name), text: format!("{} has saves from {}. Use them on this PC? The ones here are copied first.", s.machine, when(s.taken)),
             yes: "Use the newer saves", no: Some("Not now"), ..Default::default()
@@ -412,7 +412,7 @@ impl App {
         if all.len() > 3 && all.iter().all(|o| o.total <= s.total) {
             facts.push(fact("Longest yet", "This was your longest session with it"));
         }
-        let art = marquee_core::art::load(&marquee_core::art::hero(game)).and_then(|h| marquee_core::art::fill(&h, 1080, 380, 0.3)).map(|h| Image::from_rgba8_premultiplied(covers::from_rgb(&h)));
+        let art = arcglow_core::art::load(&arcglow_core::art::hero(game)).and_then(|h| arcglow_core::art::fill(&h, 1080, 380, 0.3)).map(|h| Image::from_rgba8_premultiplied(covers::from_rgb(&h)));
         self.open_sheet(Kind::Receipt { game, session, stars: g.rating }, Look {
             big: time::exact(s.total), big_note: format!("{}, now {} in total", g.name, time::length(g.playtime)), facts, art, stars: Some(g.rating),
             fields: vec![("Note for next time", "Where you left off", s.note.clone())], yes: "Done", no: Some(""), other: "Play again", ..Default::default()
@@ -463,7 +463,7 @@ impl App {
             }
             Kind::Wish => {
                 let (Ok(app), Some(name)) = (id.parse::<u32>(), self.choice_label(id)) else { return };
-                let _ = marquee_core::deals::add_wish(&self.db, app, &name);
+                let _ = arcglow_core::deals::add_wish(&self.db, app, &name);
                 self.close_sheet();
                 self.toast(format!("{name} is on your wishlist"));
                 self.check_wishes();
@@ -589,7 +589,7 @@ impl App {
             Kind::Forget(id) => {
                 self.close_sheet();
                 let _ = self.db.forget(id, true);
-                marquee_core::art::remove(id);
+                arcglow_core::art::remove(id);
                 self.go("library");
                 self.reload();
                 self.tell_agent();
@@ -651,8 +651,8 @@ impl App {
                 self.restore_copy(copy);
             }
             Kind::DropCopy(copy) => {
-                if let Ok(Some(c)) = marquee_core::saves::get(&self.db, copy) {
-                    let _ = marquee_core::saves::delete(&self.db, &c);
+                if let Ok(Some(c)) = arcglow_core::saves::get(&self.db, copy) {
+                    let _ = arcglow_core::saves::delete(&self.db, &c);
                 }
                 self.close_sheet();
                 self.fill_saves();

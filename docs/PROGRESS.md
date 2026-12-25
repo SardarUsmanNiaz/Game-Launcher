@@ -18,7 +18,7 @@ Measured on 25 December 2026 with `tools/measure.ps1` on the packaged build: Ryz
 | Search, per letter typed | instant | 0.1 ms | 1.5 ms |
 | Looking through everything again | a few seconds | 34 ms | 92 ms |
 
-If shared parts are counted, memory is 5 to 10 MB over the target. The shared part is program code: Marquee's own file and the Windows libraries it uses. The rescan numbers come from small stand-in folders; a real library of large games takes longer, though looking through the whole test PC took 85 ms. Drawing with the graphics card instead takes about 190 MB, so it's off by default.
+If shared parts are counted, memory is 5 to 10 MB over the target. The shared part is program code: Arcglow's own file and the Windows libraries it uses. The rescan numbers come from small stand-in folders; a real library of large games takes longer, though looking through the whole test PC took 85 ms. Drawing with the graphics card instead takes about 190 MB, so it's off by default.
 
 ## Checked
 
@@ -37,11 +37,11 @@ If shared parts are counted, memory is 5 to 10 MB over the target. The shared pa
 | Quick launch, shortcut, tray icon | In a real window: opens about 80 ms after the keys are pressed |
 | Installer and portable version | Installed, updated over a running helper, and uninstalled with nothing left but the library |
 
-There are 109 automatic tests: `cargo test --workspace`.
+There are 110 automatic tests: `cargo test --workspace`.
 
 ## Not checked yet
 
-- **Epic, GOG, EA, Ubisoft, Battle.net, Riot, Xbox and Amazon** were only tested with sample files in the format those stores use. Steam was the only store Marquee found games from on the test PC.
+- **Epic, GOG, EA, Ubisoft, Battle.net, Riot, Xbox and Amazon** were only tested with sample files in the format those stores use. Steam was the only store Arcglow found games from on the test PC.
 - **Starting, compressing, moving or removing a real game.** Only stand-ins were used, on purpose.
 - **A real controller.** Couch mode was driven with the keyboard, which uses the same actions.
 - **A real phone over Wi-Fi.** Windows Firewall will ask once, the first time the remote is turned on.

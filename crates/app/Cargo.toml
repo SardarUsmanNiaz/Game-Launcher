@@ -1,13 +1,13 @@
 [package]
-name = "marquee-app"
-description = "Marquee, the game launcher"
+name = "arcglow-app"
+description = "Arcglow, the game launcher"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 build = "build.rs"
 
 [[bin]]
-name = "marquee"
+name = "arcglow"
 path = "src/main.rs"
 
 [features]
@@ -15,8 +15,8 @@ path = "src/main.rs"
 mcp = ["slint/mcp"]
 
 [dependencies]
-marquee-sys.workspace = true
-marquee-core.workspace = true
+arcglow-sys.workspace = true
+arcglow-core.workspace = true
 slint = { version = "~1.19.1", default-features = false, features = [
   "std", "compat-1-2", "backend-winit", "renderer-skia", "renderer-software", "accessibility", "unstable-winit-030", "raw-window-handle-06",
 ] }

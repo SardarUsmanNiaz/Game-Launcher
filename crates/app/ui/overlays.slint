@@ -1,5 +1,5 @@
 import { Look } from "theme.slint";
-import { Icon, T, Title, LitButton, QuietButton, IconButton, Field, Toggle, Bar, FocusRing } from "parts.slint";
+import { Icon, T, Title, LitButton, QuietButton, IconButton, Field, Toggle, Bar, FocusRing, Symbol } from "parts.slint";
 import { Ask, Choice, Do, Icons, Lit, Menu, Row, Shell } from "data.slint";
 
 export component MenuLayer inherits Rectangle {
@@ -194,15 +194,25 @@ export component ToastLayer inherits Rectangle {
     }
 }
 
-// The lights go down.
+// The lights go down, and the A turns into Play.
 export component Curtain inherits Rectangle {
     background: black;
     opacity: Shell.leaving ? 1 : 0;
     visible: self.opacity > 0;
-    animate opacity { duration: Look.slow; easing: ease-in; }
+    animate opacity { duration: Look.calm ? 0ms : 260ms; easing: ease-out; }
+    property <angle> turn: Shell.leaving ? 90deg : 0deg;
+    animate turn { duration: Look.calm ? 0ms : 480ms; delay: Look.calm ? 0ms : 240ms; easing: cubic-bezier(0.6, 0, 0.1, 1); }
+    // Hidden things aren't worked out until they show. This keeps the A upright beforehand, so there's a turn to see.
+    changed turn => { }
     TouchArea { enabled: Shell.leaving; }
     VerticalLayout {
         alignment: center; spacing: 10px;
+        HorizontalLayout {
+            alignment: center; padding-bottom: 30px;
+            Symbol {
+                size: 104px; arc: Look.light; door: Look.ink; turn: root.turn;
+            }
+        }
         if Lit.has-logo: HorizontalLayout { alignment: center; padding-bottom: 14px; Image { width: Lit.logo-w; height: Lit.logo-h; source: Lit.logo; accessible-role: image; accessible-label: Shell.leaving-name; } }
         if !Lit.has-logo: Title { text: Shell.leaving-name; font-size: 44px; horizontal-alignment: center; wrap: word-wrap; }
         T { text: "Starting"; color: Look.dim; font-size: 16px; horizontal-alignment: center; }

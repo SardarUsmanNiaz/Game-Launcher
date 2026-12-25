@@ -230,6 +230,69 @@ dependencies = [
 ]
 
 [[package]]
+name = "arcglow-agent"
+version = "1.0.0"
+dependencies = [
+ "arcglow-sys",
+ "windows-sys 0.61.2",
+ "winresource",
+]
+
+[[package]]
+name = "arcglow-app"
+version = "1.0.0"
+dependencies = [
+ "arcglow-core",
+ "arcglow-sys",
+ "image",
+ "qrcodegen",
+ "rfd",
+ "rusqlite",
+ "slint",
+ "slint-build",
+ "windows-sys 0.61.2",
+ "winreg",
+ "winresource",
+]
+
+[[package]]
+name = "arcglow-cli"
+version = "1.0.0"
+dependencies = [
+ "arcglow-core",
+ "arcglow-sys",
+ "rusqlite",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "arcglow-core"
+version = "1.0.0"
+dependencies = [
+ "ab_glyph",
+ "arcglow-sys",
+ "fast_image_resize",
+ "flate2",
+ "image",
+ "notify",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ureq",
+ "windows-sys 0.61.2",
+ "winreg",
+ "zip",
+]
+
+[[package]]
+name = "arcglow-sys"
+version = "1.0.0"
+dependencies = [
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "arrayref"
 version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2708,69 +2771,6 @@ checksum = "5c463f9c428b7fc5ec885dcd39ce4aa61e29111d0e33483f6f98c74e89d8621e"
 dependencies = [
  "lyon_geom",
  "num-traits",
-]
-
-[[package]]
-name = "marquee-agent"
-version = "1.0.0"
-dependencies = [
- "marquee-sys",
- "windows-sys 0.61.2",
- "winresource",
-]
-
-[[package]]
-name = "marquee-app"
-version = "1.0.0"
-dependencies = [
- "image",
- "marquee-core",
- "marquee-sys",
- "qrcodegen",
- "rfd",
- "rusqlite",
- "slint",
- "slint-build",
- "windows-sys 0.61.2",
- "winreg",
- "winresource",
-]
-
-[[package]]
-name = "marquee-cli"
-version = "1.0.0"
-dependencies = [
- "marquee-core",
- "marquee-sys",
- "rusqlite",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "marquee-core"
-version = "1.0.0"
-dependencies = [
- "ab_glyph",
- "fast_image_resize",
- "flate2",
- "image",
- "marquee-sys",
- "notify",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "ureq",
- "windows-sys 0.61.2",
- "winreg",
- "zip",
-]
-
-[[package]]
-name = "marquee-sys"
-version = "1.0.0"
-dependencies = [
- "windows-sys 0.61.2",
 ]
 
 [[package]]

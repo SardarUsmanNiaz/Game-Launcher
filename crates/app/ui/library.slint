@@ -14,7 +14,7 @@ export component Hero inherits Rectangle {
 }
 
 // Logo or name, one line about it, and the button that matters.
-export component Marquee inherits VerticalLayout {
+export component Headline inherits VerticalLayout {
     in property <bool> on-page: false;
     alignment: end;
     spacing: 0;
@@ -142,7 +142,7 @@ export component LibraryPage inherits Rectangle {
         changed content-y => { Lib.scroll = self.content-y; Lib.scrolled(-self.content-y - root.grid-top); }
 
         if !root.searching && Lib.all > 0: Hero { x: 0; y: 0; width: root.width; height: root.hero-h + 40px; }
-        if !root.searching && Lib.all > 0: Marquee {
+        if !root.searching && Lib.all > 0: Headline {
             x: Look.gutter; width: min(root.width - 2 * Look.gutter, 640px);
             y: root.top; height: root.hero-h - root.top - 18px;
         }

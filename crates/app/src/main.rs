@@ -1,5 +1,5 @@
 #![windows_subsystem = "windows"]
-//! Marquee, the game launcher.
+//! Arcglow, the game launcher.
 
 mod actions;
 mod app;
@@ -16,8 +16,8 @@ mod work;
 slint::include_modules!();
 
 use app::{post, with, App};
-use marquee_core::db::Db;
-use marquee_core::sys::{ipc, now, paths};
+use arcglow_core::db::Db;
+use arcglow_core::sys::{ipc, now, paths};
 use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
 use slint::ComponentHandle;
 use std::sync::OnceLock;
@@ -60,7 +60,7 @@ fn args() -> Args {
 /// Leave a note about a crash, so it can be reported.
 fn note_crashes() {
     std::panic::set_hook(Box::new(|i| {
-        let _ = std::fs::write(paths::home().join("last-crash.txt"), format!("Marquee {}\n{i}\n", env!("CARGO_PKG_VERSION")));
+        let _ = std::fs::write(paths::home().join("last-crash.txt"), format!("Arcglow {}\n{i}\n", env!("CARGO_PKG_VERSION")));
     }));
 }
 
@@ -71,7 +71,7 @@ fn choose_renderer(db: &Db) {
         let _ = slint::BackendSelector::new()
             .backend_name("winit".into())
             .renderer_name(if r == "gpu" { "skia" } else { "skia-software" }.into())
-            .with_winit_window_attributes_hook(|a| a.with_undecorated_shadow(true).with_class_name("Marquee"))
+            .with_winit_window_attributes_hook(|a| a.with_undecorated_shadow(true).with_class_name("Arcglow"))
             .select();
     }
     let _ = RENDERER.set(r);
@@ -83,6 +83,7 @@ fn main() {
     if let Some(p) = args.after {
         platform::wait_for_exit(p);
     }
+    paths::settle_in();
     let db = match Db::open_default() {
         Ok(d) => d,
         Err(e) => return platform::message(&format!("Your library couldn't be opened: {e}\n\nIt is in {}", paths::home().display())),
@@ -90,7 +91,7 @@ fn main() {
     if let Some(id) = args.play {
         // Asked for from a phone: start the game and get out of the way.
         if let Ok(Some(g)) = db.game(id) {
-            let _ = marquee_core::launch::play(&db, &g, false);
+            let _ = arcglow_core::launch::play(&db, &g, false);
         }
         return;
     }
@@ -179,7 +180,7 @@ fn settle(a: &mut App, args: Args) {
         a.rescan(false);
         a.receive_saves();
         a.check_free(false);
-        let old = marquee_core::deals::wishes(&a.db).unwrap_or_default().iter().any(|w| now() - w.checked > 12 * 3600);
+        let old = arcglow_core::deals::wishes(&a.db).unwrap_or_default().iter().any(|w| now() - w.checked > 12 * 3600);
         if old {
             a.check_wishes();
         }

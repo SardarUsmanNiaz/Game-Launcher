@@ -1,8 +1,8 @@
 //! A made-up library for screenshots, tests and measurements. Nothing in it is a real game.
 
-use marquee_core::db::Db;
-use marquee_core::{knowledge::Knowledge, library, meta, time};
-use marquee_sys::{now, tsv};
+use arcglow_core::db::Db;
+use arcglow_core::{knowledge::Knowledge, library, meta, time};
+use arcglow_sys::{now, tsv};
 use rusqlite::params;
 use std::path::Path;
 
@@ -31,14 +31,14 @@ impl Dice {
 
 type R = Result<(), Box<dyn std::error::Error + Send + Sync>>;
 
-/// Fill the library at `MARQUEE_HOME` with pretend games kept in `folder`.
+/// Fill the library at `ARCGLOW_HOME` with pretend games kept in `folder`.
 pub fn make(folder: &Path) -> R {
-    if std::env::var_os("MARQUEE_HOME").is_none() {
-        return Err("Set MARQUEE_HOME to a new folder first, so a real library is never touched.".into());
+    if std::env::var_os("ARCGLOW_HOME").is_none() {
+        return Err("Set ARCGLOW_HOME to a new folder first, so a real library is never touched.".into());
     }
     // Runs of the app need the same setting, or the games really on this PC would join in.
-    let list = marquee_sys::paths::home().join("stores.tsv");
-    std::env::set_var("MARQUEE_PRETEND_STORES", &list);
+    let list = arcglow_sys::paths::home().join("stores.tsv");
+    std::env::set_var("ARCGLOW_PRETEND_STORES", &list);
     let game = std::env::current_exe()?.with_file_name("demo-game.exe");
     let kb = Knowledge::open_default();
     let mut db = Db::open_default()?;
@@ -114,10 +114,10 @@ pub fn make(folder: &Path) -> R {
     Ok(())
 }
 
-/// Copy the library at `MARQUEE_HOME` until it holds `n` games, for measuring big libraries.
+/// Copy the library at `ARCGLOW_HOME` until it holds `n` games, for measuring big libraries.
 pub fn grow(n: usize) -> R {
-    if std::env::var_os("MARQUEE_HOME").is_none() {
-        return Err("Set MARQUEE_HOME first, so a real library is never touched.".into());
+    if std::env::var_os("ARCGLOW_HOME").is_none() {
+        return Err("Set ARCGLOW_HOME first, so a real library is never touched.".into());
     }
     let db = Db::open_default()?;
     let have = db.games()?;
@@ -132,7 +132,7 @@ pub fn grow(n: usize) -> R {
             params![format!("local:grown-{i}"), name, format!(r"Z:\Pretend\{i}"), from.id],
         )?;
         let id = db.c.last_insert_rowid();
-        for f in [marquee_core::art::cover, marquee_core::art::hero, marquee_core::art::phone] {
+        for f in [arcglow_core::art::cover, arcglow_core::art::hero, arcglow_core::art::phone] {
             let _ = std::fs::hard_link(f(from.id), f(id));
         }
     }

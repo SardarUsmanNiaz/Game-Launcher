@@ -373,7 +373,7 @@ fn add_row(db: &Db, game: i64, file: &Path, h: &Header, bytes: i64, files: i64, 
 fn write_zip(to: &Path, head: &Header, files: &[File]) -> std::io::Result<()> {
     let mut z = zip::ZipWriter::new(std::io::BufWriter::new(std::fs::File::create(to)?));
     let o = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).compression_level(Some(5));
-    z.start_file("marquee.json", o)?;
+    z.start_file("arcglow.json", o)?;
     z.write_all(&serde_json::to_vec_pretty(head)?)?;
     for f in files {
         z.start_file(format!("files/{}", f.name), o)?;
@@ -407,7 +407,7 @@ pub fn restore(db: &Db, g: &Game, kb: &Knowledge, s: &Snapshot) -> Result<usize,
     let bad = |e: &dyn std::fmt::Display| format!("This copy can't be read, so nothing was changed: {e}");
     let mut z = zip::ZipArchive::new(std::fs::File::open(&s.file).map_err(|e| bad(&e))?).map_err(|e| bad(&e))?;
     let head: Header = {
-        let mut f = z.by_name("marquee.json").map_err(|e| bad(&e))?;
+        let mut f = z.by_name(header_in(&z)).map_err(|e| bad(&e))?;
         let mut t = String::new();
         f.read_to_string(&mut t).map_err(|e| bad(&e))?;
         serde_json::from_str(&t).map_err(|e| bad(&e))?
@@ -433,7 +433,7 @@ pub fn restore(db: &Db, g: &Game, kb: &Knowledge, s: &Snapshot) -> Result<usize,
     }
     snapshot(db, g, kb, "Before going back", false)?;
     // Unpack everything next to its destination first. Only once that worked is anything replaced.
-    let new = |p: &Path| PathBuf::from(format!("{}.marquee-new", p.display()));
+    let new = |p: &Path| PathBuf::from(format!("{}.arcglow-new", p.display()));
     let unpack = |z: &mut zip::ZipArchive<std::fs::File>| -> std::io::Result<()> {
         for (p, i) in &plan {
             if let Some(d) = p.parent() {
@@ -478,7 +478,7 @@ pub fn restore(db: &Db, g: &Game, kb: &Knowledge, s: &Snapshot) -> Result<usize,
 // Sharing between PCs through any synced folder
 
 pub fn shared_folder(db: &Db) -> Option<PathBuf> {
-    db.setting("saves-folder").filter(|s| !s.is_empty()).map(|s| PathBuf::from(s).join("Marquee saves"))
+    db.setting("saves-folder").filter(|s| !s.is_empty()).map(|s| PathBuf::from(s).join("Arcglow saves"))
 }
 
 fn send_to_shared(db: &Db, g: &Game, s: &Snapshot) -> std::io::Result<()> {
@@ -545,10 +545,15 @@ pub fn receive(db: &Db) -> Vec<(i64, Snapshot)> {
     newer.into_iter().collect()
 }
 
+/// Copies made while Arcglow was still called Marquee open too.
+fn header_in<R: Read + std::io::Seek>(z: &zip::ZipArchive<R>) -> &'static str {
+    if z.index_for_name("arcglow.json").is_some() { "arcglow.json" } else { "marquee.json" }
+}
+
 fn peek(p: &Path) -> Option<(Header, i64, i64)> {
     let mut z = zip::ZipArchive::new(std::fs::File::open(p).ok()?).ok()?;
     let mut t = String::new();
-    z.by_name("marquee.json").ok()?.take(1 << 20).read_to_string(&mut t).ok()?;
+    z.by_name(header_in(&z)).ok()?.take(1 << 20).read_to_string(&mut t).ok()?;
     let h: Header = serde_json::from_str(&t).ok()?;
     let mut bytes = 0;
     for i in 0..z.len() {
@@ -567,7 +572,7 @@ mod tests {
         static H: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
         H.get_or_init(|| {
             let t = tempfile::tempdir().unwrap();
-            std::env::set_var("MARQUEE_HOME", t.path());
+            std::env::set_var("ARCGLOW_HOME", t.path());
             t
         });
     }
@@ -622,7 +627,7 @@ mod tests {
             let p = t.path().join(name);
             let mut z = zip::ZipWriter::new(std::fs::File::create(&p).unwrap());
             let o = zip::write::SimpleFileOptions::default();
-            z.start_file("marquee.json", o).unwrap();
+            z.start_file("arcglow.json", o).unwrap();
             z.write_all(serde_json::to_string(&Header { version: 1, roots: vec![root.into()], ..Default::default() }).unwrap().as_bytes()).unwrap();
             z.start_file(format!("files/{entry}"), o).unwrap();
             z.write_all(b"evil").unwrap();
@@ -669,7 +674,7 @@ mod tests {
         db.put("saves-folder", &share.path().to_string_lossy()).unwrap();
         put(t.path().join("saves/s"), "from here");
         let s = snapshot(&db, &g, &Knowledge::none(), "", false).unwrap().unwrap();
-        let shared = share.path().join("Marquee saves/Traveller");
+        let shared = share.path().join("Arcglow saves/Traveller");
         assert_eq!(std::fs::read_dir(&shared).unwrap().count(), 1);
         assert!(receive(&db).is_empty(), "our own copies aren't news");
         // Pretend another PC wrote a later one.

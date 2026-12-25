@@ -2,6 +2,12 @@
 
 Short notes on choices that weren't obvious, and why they were made.
 
+## Name
+
+- **Arcglow, because the first name was taken.** The app started as Marquee, until a check turned up another Windows game launcher called Marquee, and one for the Mac. "Marquee" also means the picture on top of an arcade cabinet, so nobody could have searched for it.
+- **What else was considered:** Gamut (a company with a Windows app of that name), Backlit (a registered trademark), Gobo (pending trademarks for media software), Arclume and Arcway (both already apps). No product, Steam game or trademark called Arcglow turned up. That was a web search, not a legal check.
+- **An older library moves over by itself.** Only the programs do this, once, as they start. Looking up a path never changes anything on the disk, so tests can't touch a real library.
+
 ## Look and feel
 
 - **The art is the colour scheme.** The floor, the buttons and the glow take their hue from the selected game. Only one thing on screen is ever fully lit: Play.
@@ -28,7 +34,7 @@ Short notes on choices that weren't obvious, and why they were made.
 
 ## Safety
 
-- **One gate for every deletion.** It refuses drive roots, system and personal folders, links, folders that hold another game, Marquee's own folder, and games that are still running.
+- **One gate for every deletion.** It refuses drive roots, system and personal folders, links, folders that hold another game, Arcglow's own folder, and games that are still running.
 - **The Recycle Bin is the default.** If a game is too big for it, the question says plainly that it will be gone for good.
 - **Enter never confirms something that destroys.** The red button has to be clicked, or reached with Tab on purpose.
 - **Moving copies first, checks every file, and only then removes the original.**
@@ -44,5 +50,5 @@ Short notes on choices that weren't obvious, and why they were made.
 
 ## Left out on purpose
 
-- **Downloading games.** Marquee manages what's already on your disk.
+- **Downloading games.** Arcglow manages what's already on your disk.
 - **A plug-in system.** It would cost start-up time and safety for something no one has asked for yet.

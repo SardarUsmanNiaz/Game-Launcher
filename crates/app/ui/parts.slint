@@ -1,5 +1,17 @@
 import { Look } from "theme.slint";
 
+// Arcglow's symbol: an arc around a lit door. Upright it's an A, turned on its side it's Play.
+export component Symbol inherits Rectangle {
+    in property <length> size: 24px;
+    in property <color> arc: #ff5120;
+    in property <color> door: #fff0cf;
+    in property <angle> turn;
+    width: root.size;
+    height: root.size;
+    Image { width: 100%; height: 100%; source: @image-url("../../../assets/brand/arc.svg"); colorize: root.arc; transform-rotation: root.turn; }
+    Image { width: 100%; height: 100%; source: @image-url("../../../assets/brand/door.svg"); colorize: root.door; transform-rotation: root.turn; }
+}
+
 export component Icon inherits Image {
     in property <color> tint: Look.ink;
     in property <length> size: 20px;

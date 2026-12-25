@@ -112,7 +112,7 @@ pub fn give_back_memory() {
 }
 
 pub fn message(text: &str) {
-    let (t, c) = (marquee_sys::wide(text), marquee_sys::wide(marquee_sys::APP_NAME));
+    let (t, c) = (arcglow_sys::wide(text), arcglow_sys::wide(arcglow_sys::APP_NAME));
     unsafe { MessageBoxW(std::ptr::null_mut(), t.as_ptr(), c.as_ptr(), MB_OK | MB_ICONWARNING) };
 }
 
@@ -171,9 +171,9 @@ const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 pub fn set_startup(on: bool) -> std::io::Result<()> {
     let (k, _) = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).create_subkey(RUN)?;
     if on {
-        k.set_value(marquee_sys::APP_NAME, &format!("\"{}\"", marquee_sys::paths::sibling(marquee_sys::ipc::AGENT_EXE).display()))
+        k.set_value(arcglow_sys::APP_NAME, &format!("\"{}\"", arcglow_sys::paths::sibling(arcglow_sys::ipc::AGENT_EXE).display()))
     } else {
-        match k.delete_value(marquee_sys::APP_NAME) {
+        match k.delete_value(arcglow_sys::APP_NAME) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
             _ => Ok(()),
         }
@@ -181,7 +181,7 @@ pub fn set_startup(on: bool) -> std::io::Result<()> {
 }
 
 pub fn starts_with_windows() -> bool {
-    winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey(RUN).and_then(|k| k.get_value::<String, _>(marquee_sys::APP_NAME)).is_ok()
+    winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey(RUN).and_then(|k| k.get_value::<String, _>(arcglow_sys::APP_NAME)).is_ok()
 }
 
 /// Put a picture on the clipboard, ready to paste into a chat.

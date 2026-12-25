@@ -250,8 +250,8 @@ impl Knowledge {
 
     /// The user's refreshed copy if there is one, else the copy shipped with the app.
     pub fn open_default() -> Self {
-        let own = Self::open(&marquee_sys::paths::knowledge_db());
-        if own.0.is_some() { own } else { Self::open(&marquee_sys::paths::sibling("knowledge.db")) }
+        let own = Self::open(&arcglow_sys::paths::knowledge_db());
+        if own.0.is_some() { own } else { Self::open(&arcglow_sys::paths::sibling("knowledge.db")) }
     }
 
     pub fn none() -> Self {

@@ -103,7 +103,7 @@ const LEAVE_ALONE: &[&str] = &[
 
 pub fn should_leave_alone(exe_name: &str) -> bool {
     let n = exe_name.to_ascii_lowercase();
-    n.starts_with("marquee") || LEAVE_ALONE.iter().any(|k| n.starts_with(k))
+    n.starts_with("arcglow") || LEAVE_ALONE.iter().any(|k| n.starts_with(k))
 }
 
 fn slow_candidates(game_dir: Option<&Path>, close: &[String]) -> Vec<Change> {
@@ -302,7 +302,7 @@ pub fn windowed_apps() -> Vec<App> {
     let mut out: Vec<App> = Vec::new();
     unsafe { EnumWindows(Some(each), &mut out as *mut _ as LPARAM) };
     let windows = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
-    out.retain(|a| !proc::is_inside(&a.path, Path::new(&windows)) && !a.exe_name().to_lowercase().starts_with("marquee"));
+    out.retain(|a| !proc::is_inside(&a.path, Path::new(&windows)) && !a.exe_name().to_lowercase().starts_with("arcglow"));
     out
 }
 
@@ -332,7 +332,7 @@ mod tests {
     #[test]
     fn voice_chat_and_our_own_programs_keep_full_speed() {
         assert!(should_leave_alone("Discord.exe"));
-        assert!(should_leave_alone("marquee-agent.exe"));
+        assert!(should_leave_alone("arcglow-agent.exe"));
         assert!(should_leave_alone("EasyAntiCheat_EOS.exe"));
         assert!(!should_leave_alone("chrome.exe"));
     }

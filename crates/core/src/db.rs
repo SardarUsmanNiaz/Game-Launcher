@@ -199,7 +199,7 @@ impl Db {
     }
 
     pub fn open_default() -> Result<Self> {
-        Self::open(&marquee_sys::paths::library_db())
+        Self::open(&arcglow_sys::paths::library_db())
     }
 
     pub fn memory() -> Result<Self> {

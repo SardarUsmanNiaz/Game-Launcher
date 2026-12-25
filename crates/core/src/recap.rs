@@ -80,7 +80,7 @@ pub fn build(year: i64, sessions: &[Session], games: &HashMap<i64, Game>) -> Rec
     r.busiest = by_day.iter().max_by_key(|d| *d.1).map(|(d, n)| (*d, *n));
     r.days = by_day.len();
     r.streak = longest_run(&by_day.keys().copied().collect());
-    // Time from before Marquee means the game isn't new.
+    // Time from before Arcglow means the game isn't new.
     r.new_games = r.games.iter().filter(|(g, _)| first.get(g) == Some(&year) && games.get(g).is_none_or(|x| time::local(x.added).year == year)).count();
     r
 }
@@ -196,7 +196,7 @@ pub fn card(r: &Recap, games: &HashMap<i64, Game>, tall: bool) -> Option<RgbImag
             fy -= 118.0;
         }
     }
-    p.text(&fonts.strong, 26.0, m, h as f32 - 70.0, ink, 0.6, "Made with Marquee");
+    p.text(&fonts.strong, 26.0, m, h as f32 - 70.0, ink, 0.6, "Made with Arcglow");
     Some(p.img)
 }
 

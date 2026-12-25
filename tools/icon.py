@@ -1,4 +1,4 @@
-"""Draws the Marquee icon: a lit sign, a play mark cut into it, and its light on the wall below."""
+"""Draws the Arcglow icon: a lit sign, a play mark cut into it, and its light on the wall below."""
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import sys, os
 N = 1024
@@ -47,11 +47,11 @@ def icon(small=False):
 
 here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 big, little = icon(), icon(True)
-big.resize((256, 256), Image.LANCZOS).save(os.path.join(here, "marquee-256.png"))
-big.save(os.path.join(here, "marquee-1024.png"))
+big.resize((256, 256), Image.LANCZOS).save(os.path.join(here, "arcglow-256.png"))
+big.save(os.path.join(here, "arcglow-1024.png"))
 sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 frames = [(little if s <= 40 else big).resize((s, s), Image.LANCZOS) for s in sizes]
-frames[-1].save(os.path.join(here, "marquee.ico"), sizes=[(s, s) for s in sizes], append_images=frames[:-1])
+frames[-1].save(os.path.join(here, "arcglow.ico"), sizes=[(s, s) for s in sizes], append_images=frames[:-1])
 if len(sys.argv) > 1:
     sheet = Image.new("RGB", (620, 280), (240, 240, 240)); sheet.paste((32, 32, 36), (310, 0, 620, 280)); x = 10
     sheet.paste(big.resize((256, 256), Image.LANCZOS), (10, 12), big.resize((256, 256), Image.LANCZOS)); x = 330

@@ -53,7 +53,7 @@ pub fn fetch_free() -> NetResult<Vec<Free>> {
     };
     let mut seen = std::collections::HashSet::new();
     all.retain(|f| seen.insert(crate::names::key(&f.title)));
-    let _ = marquee_sys::files::write_atomic(&file(), &serde_json::to_vec(&(&all, now())).unwrap_or_default());
+    let _ = arcglow_sys::files::write_atomic(&file(), &serde_json::to_vec(&(&all, now())).unwrap_or_default());
     Ok(all)
 }
 
@@ -177,7 +177,7 @@ pub fn check_wishes(db: &Db) -> NetResult<Vec<String>> {
             ).map_err(|e| e.to_string())?;
             if !wish_art(i.appid).exists() {
                 if let Some(b) = i.header.and_then(|h| net::bytes(&h, 8 << 20).ok()) {
-                    let _ = marquee_sys::files::write_atomic(&wish_art(i.appid), &b);
+                    let _ = arcglow_sys::files::write_atomic(&wish_art(i.appid), &b);
                 }
             }
         }

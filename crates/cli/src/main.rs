@@ -1,8 +1,8 @@
-//! `marquee-cli`: the core without a window.
+//! `arcglow-cli`: the core without a window.
 
 mod demo;
 
-use marquee_core::{db::Db, detect, knowledge, library, scan};
+use arcglow_core::{db::Db, detect, knowledge, library, scan};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -17,10 +17,10 @@ fn main() {
         ["demo", folder] => demo::make(Path::new(folder)),
         ["demo-grow", n] => demo::grow(n.parse().unwrap_or(2000)),
         ["fetch"] => fetch(),
-        ["title-cover", name, out] => marquee_core::draw::title_cover(name, marquee_core::art::colour_for_name(name), None).save(out).map_err(Into::into),
+        ["title-cover", name, out] => arcglow_core::draw::title_cover(name, arcglow_core::art::colour_for_name(name), None).save(out).map_err(Into::into),
         ["bake", id, w, h, out] => bake(id.parse().unwrap_or(0), w.parse().unwrap_or(0), h.parse().unwrap_or(0), out),
         _ => {
-            eprintln!("marquee-cli scan              find every game on this PC\nmarquee-cli list              show the library\nmarquee-cli inspect <folder>  explain what a folder looks like\nmarquee-cli knowledge <manifest.yaml> <out.db>");
+            eprintln!("arcglow-cli scan              find every game on this PC\narcglow-cli list              show the library\narcglow-cli inspect <folder>  explain what a folder looks like\narcglow-cli knowledge <manifest.yaml> <out.db>");
             std::process::exit(2);
         }
     };
@@ -62,7 +62,7 @@ fn scan_all() -> R {
 
 fn list() -> R {
     let mut g = Db::open_default()?.games()?;
-    g.sort_by_key(|g| marquee_core::names::sort_name(&g.name));
+    g.sort_by_key(|g| arcglow_core::names::sort_name(&g.name));
     for g in g {
         println!("{:<44} {:<10} {:?} steam={:?} last={} hours={:.1} {}", g.name, g.source.label(), g.presence, g.steam_appid, g.last_played, g.playtime as f64 / 3600.0, g.exe.display());
     }
@@ -85,14 +85,14 @@ fn inspect(dir: &Path) -> R {
 fn fetch() -> R {
     let t = Instant::now();
     let games = Db::open_default()?.games()?;
-    marquee_core::meta::refresh_many(games, &|id, r| println!("{id}: {r:?}"));
+    arcglow_core::meta::refresh_many(games, &|id, r| println!("{id}: {r:?}"));
     println!("{:.1?}", t.elapsed());
     Ok(())
 }
 
 /// Write a finished hero panel to a picture, to judge it by eye.
 fn bake(id: i64, w: u32, h: u32, out: &str) -> R {
-    use marquee_core::art;
+    use arcglow_core::art;
     let g = Db::open_default()?.game(id)?.ok_or("no such game")?;
     let src = art::load(&art::hero(id)).ok_or("no hero")?;
     let t = Instant::now();

@@ -31,7 +31,7 @@ pub struct Version {
 }
 
 pub fn version(path: &Path) -> Version {
-    let w = marquee_sys::wide(path);
+    let w = arcglow_sys::wide(path);
     let mut v = Version::default();
     unsafe {
         let size = GetFileVersionInfoSizeW(w.as_ptr(), std::ptr::null_mut());
@@ -43,7 +43,7 @@ pub fn version(path: &Path) -> Version {
             return v;
         }
         let ask = |name: &str| -> Option<(*const u16, u32)> {
-            let n = marquee_sys::wide(name);
+            let n = arcglow_sys::wide(name);
             let (mut p, mut len) = (std::ptr::null_mut(), 0u32);
             (VerQueryValueW(buf.as_ptr() as _, n.as_ptr(), &mut p, &mut len) != 0 && len > 0 && !p.is_null()).then_some((p as *const u16, len))
         };
@@ -52,7 +52,7 @@ pub fn version(path: &Path) -> Version {
         for l in langs.chunks_exact(2) {
             let get = |field: &str| {
                 ask(&format!(r"\StringFileInfo\{:04x}{:04x}\{field}", l[0], l[1]))
-                    .map(|(p, n)| marquee_sys::from_wide(std::slice::from_raw_parts(p, n as usize)).trim().to_string())
+                    .map(|(p, n)| arcglow_sys::from_wide(std::slice::from_raw_parts(p, n as usize)).trim().to_string())
                     .unwrap_or_default()
             };
             v = Version { product: get("ProductName"), description: get("FileDescription"), company: get("CompanyName") };

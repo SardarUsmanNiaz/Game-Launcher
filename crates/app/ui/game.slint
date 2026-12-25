@@ -1,7 +1,7 @@
 import { Look } from "theme.slint";
 import { Icon, T, Title, QuietButton, IconButton, Scroll, Field, Separator, Bar } from "parts.slint";
 import { Do, Icons, Lit, Page, Shell } from "data.slint";
-import { Hero, Marquee } from "library.slint";
+import { Hero, Headline } from "library.slint";
 import { Columns } from "charts.slint";
 
 // A heading with its content and, on the right, the one thing you can do about it.
@@ -43,7 +43,7 @@ export component GamePage inherits Rectangle {
         at <=> Page.scroll;
         content-height: root.hero-h + 24px + (root.narrow ? main.preferred-height + side.preferred-height + 48px : max(main.preferred-height, side.preferred-height)) + 64px;
         Hero { x: 0; y: 0; width: root.width; height: root.hero-h + 20px; }
-        Marquee { on-page: true; x: Look.gutter; width: min(root.width - 2 * Look.gutter, 720px); y: root.top; height: root.hero-h - root.top - 12px; }
+        Headline { on-page: true; x: Look.gutter; width: min(root.width - 2 * Look.gutter, 720px); y: root.top; height: root.hero-h - root.top - 12px; }
 
         main := VerticalLayout {
             x: Look.gutter; y: root.hero-h + 24px; width: root.main-w; height: self.preferred-height;

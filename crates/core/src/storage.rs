@@ -202,7 +202,7 @@ fn can_change(g: &Game) -> Result<(), String> {
 /// Stopping halfway is safe: every file is either compressed or it isn't. Returns bytes saved.
 pub fn compress(g: &Game, p: &Progress) -> Result<u64, String> {
     can_change(g)?;
-    let root = disk::root_of(&g.dir).and_then(|r| disk::drive(&r)).ok_or("Marquee can't read this drive.")?;
+    let root = disk::root_of(&g.dir).and_then(|r| disk::drive(&r)).ok_or("Arcglow can't read this drive.")?;
     if !root.ntfs {
         return Err("Compression needs a drive formatted as NTFS.".into());
     }
@@ -216,7 +216,7 @@ pub fn compress(g: &Game, p: &Progress) -> Result<u64, String> {
 pub fn expand(g: &Game, p: &Progress) -> Result<(), String> {
     can_change(g)?;
     let (size, real) = real_size(&g.dir).map_err(|e| e.to_string())?;
-    let d = disk::root_of(&g.dir).and_then(|r| disk::drive(&r)).ok_or("Marquee can't read this drive.")?;
+    let d = disk::root_of(&g.dir).and_then(|r| disk::drive(&r)).ok_or("Arcglow can't read this drive.")?;
     if size - real + (1 << 30) > d.free {
         return Err(format!("This needs {} of free space on {}.", disk::human(size - real), d.root.display()));
     }
@@ -248,12 +248,12 @@ pub fn move_to(db: &Db, g: &Game, all: &[Game], folders: &[PathBuf], to: &Path, 
         p.total.store(1, Ordering::Relaxed);
         p.done.store(1, Ordering::Relaxed);
     } else {
-        let d = disk::root_of(&target).and_then(|r| disk::drive(&r)).ok_or("Marquee can't read that drive.")?;
+        let d = disk::root_of(&target).and_then(|r| disk::drive(&r)).ok_or("Arcglow can't read that drive.")?;
         if d.free < size.bytes + (2 << 30) {
             return Err(format!("{} has {} free and this game needs {}.", d.root.display(), disk::human(d.free), disk::human(size.bytes)));
         }
         p.total.store(size.bytes * 2, Ordering::Relaxed);
-        let part = to.join(format!("{}.marquee-moving", target.file_name().unwrap().to_string_lossy()));
+        let part = to.join(format!("{}.arcglow-moving", target.file_name().unwrap().to_string_lossy()));
         let r = copy_checked(&from, &part, p).and_then(|_| std::fs::rename(&part, &target));
         if let Err(e) = r {
             // `part` only ever holds our own unfinished copy.

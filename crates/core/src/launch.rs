@@ -82,7 +82,7 @@ pub fn target(g: &Game) -> Result<Target, String> {
             _ => g.launch.clone(),
         }));
     }
-    let exe = g.exe_path().ok_or_else(|| format!("Marquee doesn't know which program starts {}. Choose it on the game's page.", g.name))?;
+    let exe = g.exe_path().ok_or_else(|| format!("Arcglow doesn't know which program starts {}. Choose it on the game's page.", g.name))?;
     if !exe.is_file() {
         return Err(format!("{} is missing. Choose the right program on the game's page.", exe.display()));
     }

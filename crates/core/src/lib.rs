@@ -1,4 +1,4 @@
-//! Everything Marquee knows how to do, with no user interface attached.
+//! Everything Arcglow knows how to do, with no user interface attached.
 
 pub mod art;
 pub mod db;
@@ -23,4 +23,4 @@ pub mod time;
 pub mod vdf;
 pub mod watch;
 
-pub use marquee_sys as sys;
+pub use arcglow_sys as sys;

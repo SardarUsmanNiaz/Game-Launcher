@@ -1,9 +1,9 @@
 //! Prepares pictures on worker threads, so the window only ever copies finished pixels.
 
 use crate::app;
-use marquee_core::art::{self, Baked, Tones};
-use marquee_core::db::Game;
-use marquee_core::{draw, icon};
+use arcglow_core::art::{self, Baked, Tones};
+use arcglow_core::db::Game;
+use arcglow_core::{draw, icon};
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;

@@ -1,12 +1,12 @@
 [package]
-name = "marquee-cli"
+name = "arcglow-cli"
 description = "Command line for scanning, launching and benchmarking"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-marquee-core.workspace = true
-marquee-sys.workspace = true
+arcglow-core.workspace = true
+arcglow-sys.workspace = true
 rusqlite = { version = "0.40", features = ["bundled"] }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
